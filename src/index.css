@@ -4,26 +4,28 @@
   --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, monospace;
 
-  --color-ground: #f6f5f1;
-  --color-surface: #ffffff;
-  --color-ink: #14181f;
-  --color-muted: #5b6170;
-  --color-line: #e6e3dc;
+  --color-ground: #05070a;
+  --color-surface: #0d1117;
+  --color-ink: #eef2f6;
+  --color-muted: #9aa4b2;
+  --color-line: #222a34;
 
-  --color-accent: #0f766e;
-  --color-accent-dark: #0b5952;
-  --color-accent-wash: #e3f1ee;
+  --color-accent: #2dd4bf;
+  --color-accent-dark: #5eead4;
+  --color-accent-wash: #0c2a27;
+  --color-on-accent: #03201c;
 
-  --color-urgent: #b42318;
-  --color-urgent-wash: #fdeceb;
-  --color-prompt: #b45309;
-  --color-prompt-wash: #fdf3e7;
-  --color-routine: #5b6170;
-  --color-routine-wash: #eef1f3;
+  --color-urgent: #f97066;
+  --color-urgent-wash: #2b1113;
+  --color-prompt: #fdb022;
+  --color-prompt-wash: #2a1c08;
+  --color-routine: #9aa4b2;
+  --color-routine-wash: #1a2029;
 }
 
 html {
   -webkit-font-smoothing: antialiased;
+  color-scheme: dark;
 }
 
 body {
@@ -44,3 +46,6 @@ a, button, summary { transition: background-color .15s, color .15s, box-shadow .
 @keyframes fade-up { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 .landing-hero,
 .result-hero { animation: fade-up .35s ease both; }
+
+/* Soft glow behind primary buttons on the dark theme. */
+.glow { box-shadow: 0 0 0 1px rgb(45 212 191 / 0.25), 0 10px 30px -8px rgb(45 212 191 / 0.45); }

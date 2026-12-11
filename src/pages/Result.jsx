@@ -215,7 +215,7 @@ export default function Result() {
         <p className="mt-2 text-sm text-muted">Results are kept for the current tab only.</p>
         <Link
           to="/detect"
-          className="mt-6 inline-flex min-h-11 items-center rounded-md bg-accent px-4 text-sm font-medium text-white hover:bg-accent-dark"
+          className="mt-6 inline-flex min-h-11 items-center rounded-md bg-accent px-4 text-sm font-medium text-on-accent hover:bg-accent-dark"
         >
           Run a new scan
         </Link>
@@ -360,7 +360,7 @@ export default function Result() {
       <div className="mt-6 flex flex-wrap items-center gap-3">
         <Link
           to="/detect"
-          className="flex min-h-12 items-center rounded-lg bg-accent px-6 font-medium text-white transition-colors hover:bg-accent-dark"
+          className="flex min-h-12 items-center rounded-lg bg-accent px-6 font-medium text-on-accent transition-colors hover:bg-accent-dark"
         >
           Scan another photo
         </Link>

@@ -34,7 +34,7 @@ export default function Layout({ children, wide = false }) {
             <DemoBadge compact />
             <Link
               to="/detect"
-              className="flex min-h-10 items-center rounded-full bg-accent px-4 text-sm font-semibold text-white hover:bg-accent-dark"
+              className="flex min-h-10 items-center rounded-full bg-accent px-4 text-sm font-semibold text-on-accent hover:bg-accent-dark"
             >
               New scan
             </Link>
