@@ -10,32 +10,32 @@ import { useState } from "react";
 const SKIN = "var(--color-routine-wash)";
 
 const FRONT = [
-  { id: "scalp", label: "Scalp", site: "Head and neck", d: "M78 22 Q100 2 122 22 L120 34 Q100 26 80 34 Z" },
-  { id: "face", label: "Face", site: "Head and neck", d: "M80 34 Q100 26 120 34 L119 58 Q100 78 81 58 Z" },
-  { id: "neck", label: "Neck", site: "Head and neck", d: "M88 66 L112 66 L114 84 L86 84 Z" },
-  { id: "chest", label: "Chest", site: "Trunk", d: "M60 88 L140 88 L136 150 L64 150 Z" },
-  { id: "abdomen", label: "Abdomen", site: "Trunk", d: "M64 150 L136 150 L132 212 L68 212 Z" },
-  { id: "r_upper_arm", label: "Right upper arm", site: "Upper extremity", d: "M58 90 L40 96 L30 168 L48 170 Z" },
-  { id: "l_upper_arm", label: "Left upper arm", site: "Upper extremity", d: "M142 90 L160 96 L170 168 L152 170 Z" },
-  { id: "r_forearm", label: "Right forearm", site: "Upper extremity", d: "M30 170 L48 172 L40 236 L22 232 Z" },
-  { id: "l_forearm", label: "Left forearm", site: "Upper extremity", d: "M170 170 L152 172 L160 236 L178 232 Z" },
-  { id: "r_hand", label: "Right hand", site: "Upper extremity", d: "M22 234 L40 238 L38 266 L16 262 Z" },
-  { id: "l_hand", label: "Left hand", site: "Upper extremity", d: "M178 234 L160 238 L162 266 L184 262 Z" },
-  { id: "r_thigh", label: "Right thigh", site: "Lower extremity", d: "M68 214 L99 214 L96 300 L70 300 Z" },
-  { id: "l_thigh", label: "Left thigh", site: "Lower extremity", d: "M101 214 L132 214 L130 300 L104 300 Z" },
-  { id: "r_lower_leg", label: "Right lower leg", site: "Lower extremity", d: "M70 302 L96 302 L92 386 L74 386 Z" },
-  { id: "l_lower_leg", label: "Left lower leg", site: "Lower extremity", d: "M104 302 L130 302 L126 386 L108 386 Z" },
-  { id: "r_foot", label: "Right foot", site: "Lower extremity", d: "M72 388 L92 388 L94 410 L64 410 Z" },
-  { id: "l_foot", label: "Left foot", site: "Lower extremity", d: "M108 388 L128 388 L136 410 L106 410 Z" },
+  { id: "scalp", label: "Scalp", site: "Head and neck", d: "M76 30 Q76 6 100 6 Q124 6 124 30 Q112 22 100 22 Q88 22 76 30 Z" },
+  { id: "face", label: "Face", site: "Head and neck", d: "M76 30 Q88 22 100 22 Q112 22 124 30 Q126 48 118 60 Q110 72 100 72 Q90 72 82 60 Q74 48 76 30 Z" },
+  { id: "neck", label: "Neck", site: "Head and neck", d: "M89 70 Q100 76 111 70 L113 86 Q100 90 87 86 Z" },
+  { id: "chest", label: "Chest", site: "Trunk", d: "M87 86 Q100 90 113 86 Q132 88 142 98 Q140 126 136 150 L64 150 Q60 126 58 98 Q68 88 87 86 Z" },
+  { id: "abdomen", label: "Abdomen", site: "Trunk", d: "M64 150 L136 150 Q134 182 138 212 Q100 220 62 212 Q66 182 64 150 Z" },
+  { id: "r_upper_arm", label: "Right upper arm", site: "Upper extremity", d: "M58 98 Q46 100 42 112 L34 166 Q42 172 50 168 L58 124 Z" },
+  { id: "l_upper_arm", label: "Left upper arm", site: "Upper extremity", d: "M142 98 Q154 100 158 112 L166 166 Q158 172 150 168 L142 124 Z" },
+  { id: "r_forearm", label: "Right forearm", site: "Upper extremity", d: "M34 168 Q42 174 50 170 L42 232 Q34 236 26 230 Z" },
+  { id: "l_forearm", label: "Left forearm", site: "Upper extremity", d: "M166 168 Q158 174 150 170 L158 232 Q166 236 174 230 Z" },
+  { id: "r_hand", label: "Right hand", site: "Upper extremity", d: "M26 232 Q34 238 42 234 Q44 252 38 266 Q28 270 20 262 Q18 248 26 232 Z" },
+  { id: "l_hand", label: "Left hand", site: "Upper extremity", d: "M174 232 Q166 238 158 234 Q156 252 162 266 Q172 270 180 262 Q182 248 174 232 Z" },
+  { id: "r_thigh", label: "Right thigh", site: "Lower extremity", d: "M62 214 Q80 220 98 218 L96 300 Q84 304 72 300 Q64 256 62 214 Z" },
+  { id: "l_thigh", label: "Left thigh", site: "Lower extremity", d: "M138 214 Q120 220 102 218 L104 300 Q116 304 128 300 Q136 256 138 214 Z" },
+  { id: "r_lower_leg", label: "Right lower leg", site: "Lower extremity", d: "M72 302 Q84 306 96 302 Q98 330 92 386 Q84 390 76 386 Q68 340 72 302 Z" },
+  { id: "l_lower_leg", label: "Left lower leg", site: "Lower extremity", d: "M128 302 Q116 306 104 302 Q102 330 108 386 Q116 390 124 386 Q132 340 128 302 Z" },
+  { id: "r_foot", label: "Right foot", site: "Lower extremity", d: "M76 388 Q84 392 92 388 Q96 402 94 410 Q78 414 64 410 Q66 398 76 388 Z" },
+  { id: "l_foot", label: "Left foot", site: "Lower extremity", d: "M124 388 Q116 392 108 388 Q104 402 106 410 Q122 414 136 410 Q134 398 124 388 Z" },
 ];
 
 // Back view: mirror the limbs (the person's right is now on the viewer's right).
 const mirror = (d) => d.replace(/(\d+(?:\.\d+)?) (\d+(?:\.\d+)?)/g, (_, x, y) => `${200 - Number(x)} ${y}`);
 const BACK = [
-  { id: "back_scalp", label: "Back of head", site: "Head and neck", d: "M78 22 Q100 2 122 22 L120 58 Q100 70 80 58 Z" },
-  { id: "back_neck", label: "Back of neck", site: "Head and neck", d: "M88 66 L112 66 L114 84 L86 84 Z" },
-  { id: "upper_back", label: "Upper back", site: "Trunk", d: "M60 88 L140 88 L136 150 L64 150 Z" },
-  { id: "lower_back", label: "Lower back", site: "Trunk", d: "M64 150 L136 150 L132 212 L68 212 Z" },
+  { id: "back_scalp", label: "Back of head", site: "Head and neck", d: "M76 30 Q76 6 100 6 Q124 6 124 30 Q126 48 118 60 Q110 72 100 72 Q90 72 82 60 Q74 48 76 30 Z" },
+  { id: "back_neck", label: "Back of neck", site: "Head and neck", d: "M89 70 Q100 76 111 70 L113 86 Q100 90 87 86 Z" },
+  { id: "upper_back", label: "Upper back", site: "Trunk", d: "M87 86 Q100 90 113 86 Q132 88 142 98 Q140 126 136 150 L64 150 Q60 126 58 98 Q68 88 87 86 Z" },
+  { id: "lower_back", label: "Lower back", site: "Trunk", d: "M64 150 L136 150 Q134 182 138 212 Q100 220 62 212 Q66 182 64 150 Z" },
   ...FRONT.filter((r) => !["scalp", "face", "neck", "chest", "abdomen"].includes(r.id)).map((r) => ({
     ...r,
     id: `back_${r.id}`,
@@ -91,8 +91,9 @@ export default function BodyMap({ value, onChange, readOnly = false, size = "md"
               }}
               fill={isSel ? "var(--color-accent)" : SKIN}
               fillOpacity={isSel ? 0.85 : 1}
-              stroke="var(--color-line)"
-              strokeWidth="1.5"
+              stroke="var(--color-surface)"
+              strokeWidth="2.5"
+              strokeLinejoin="round"
               className={readOnly ? "" : "cursor-pointer outline-none transition-colors hover:fill-[var(--color-accent-wash)] focus-visible:stroke-[var(--color-accent)]"}
             >
               <title>{r.label}</title>
