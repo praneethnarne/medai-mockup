@@ -246,7 +246,7 @@ export default function Result() {
       <div className="flex flex-col gap-4">
         {status === "unfamiliar" && (
           <Notice tone="prompt" title="I don't recognise this image">
-            It doesn't look like the skin spots Epiderma was trained on, so it won't treat this as a
+            It doesn't look like the skin spots SpotScope was trained on, so it won't treat this as a
             reliable answer.
             {condition && <> Closest match: <b className="font-semibold">{condition.name}</b>.</>}{" "}
             If you're worried, show it to a doctor. Or retake it: good light, spot filling the frame.

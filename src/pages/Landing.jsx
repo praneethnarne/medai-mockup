@@ -68,12 +68,12 @@ export default function Landing() {
       <main className="flex-1">
         <section className="landing-hero mx-auto grid w-full max-w-5xl items-center gap-12 px-4 pb-16 pt-14 sm:px-6 sm:pt-20 md:grid-cols-[1.15fr_1fr]">
           <div>
-            <p className="text-4xl font-extrabold tracking-tight text-accent sm:text-5xl">Epiderma</p>
+            <p className="text-4xl font-extrabold tracking-tight text-accent sm:text-5xl">SpotScope</p>
             <h1 className="mt-4 text-3xl font-extrabold leading-[1.1] sm:text-5xl">
               Worried about a spot on your skin?
             </h1>
             <p className="mt-5 max-w-xl text-lg text-muted">
-              Take a photo. Epiderma tells you what it most likely is, shows why, and what to do next.
+              Take a photo. SpotScope tells you what it most likely is, shows why, and what to do next.
             </p>
             <div className="mt-8 flex flex-wrap items-center gap-4">
               <Link
