@@ -40,7 +40,7 @@ export default function Dashboard() {
           <p className="text-base text-muted">No scans yet.</p>
           <Link
             to="/detect"
-            className="mt-5 inline-flex min-h-11 items-center rounded-md bg-accent px-5 text-sm font-medium text-white hover:bg-accent-dark"
+            className="mt-5 inline-flex min-h-11 items-center rounded-md bg-accent px-5 text-sm font-medium text-on-accent hover:bg-accent-dark"
           >
             New scan
           </Link>

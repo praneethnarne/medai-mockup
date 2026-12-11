@@ -138,7 +138,7 @@ export default function Detect() {
           <button
             type="button"
             onClick={openSettings}
-            className="flex min-h-11 shrink-0 items-center rounded-md bg-accent px-4 text-sm font-medium text-white hover:bg-accent-dark"
+            className="flex min-h-11 shrink-0 items-center rounded-md bg-accent px-4 text-sm font-medium text-on-accent hover:bg-accent-dark"
           >
             Connect model
           </button>
@@ -262,7 +262,7 @@ export default function Detect() {
         type="button"
         disabled={!file}
         onClick={analyse}
-        className="mt-6 flex min-h-12 w-full items-center justify-center rounded-lg bg-accent px-6 text-base font-medium text-white transition-colors hover:bg-accent-dark disabled:cursor-not-allowed disabled:bg-line disabled:text-muted sm:w-auto"
+        className="mt-6 flex min-h-12 w-full items-center justify-center rounded-lg bg-accent px-6 text-base font-medium text-on-accent transition-colors hover:bg-accent-dark disabled:cursor-not-allowed disabled:bg-line disabled:text-muted sm:w-auto"
       >
         Analyse photo
       </button>
@@ -326,7 +326,7 @@ export default function Detect() {
               type="checkbox"
               checked={forceLow}
               onChange={(e) => setForceLow(e.target.checked)}
-              className="size-4 accent-[#0f766e]"
+              className="size-4 accent-[#2dd4bf]"
             />
             Simulation: force a low-confidence result
           </label>

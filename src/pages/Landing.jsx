@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import Logo from "../components/Logo.jsx";
+import HeroBody from "../components/HeroBody.jsx";
 import FooterNote from "../components/FooterNote.jsx";
 import DemoBadge from "../components/DemoBadge.jsx";
 
@@ -68,8 +69,8 @@ export default function Landing() {
       <main className="flex-1">
         <section className="landing-hero mx-auto grid w-full max-w-5xl items-center gap-12 px-4 pb-16 pt-14 sm:px-6 sm:pt-20 md:grid-cols-[1.15fr_1fr]">
           <div>
-            <p className="text-4xl font-extrabold tracking-tight text-accent sm:text-5xl">SpotScope</p>
-            <h1 className="mt-4 text-3xl font-extrabold leading-[1.1] sm:text-5xl">
+            <p className="bg-gradient-to-r from-accent-dark to-sky-400 bg-clip-text text-4xl font-extrabold tracking-tight text-transparent sm:text-6xl">SpotScope</p>
+            <h1 className="mt-4 text-3xl font-extrabold leading-[1.1] text-ink sm:text-5xl">
               Worried about a spot on your skin?
             </h1>
             <p className="mt-5 max-w-xl text-lg text-muted">
@@ -78,7 +79,7 @@ export default function Landing() {
             <div className="mt-8 flex flex-wrap items-center gap-4">
               <Link
                 to="/detect"
-                className="flex min-h-12 items-center rounded-full bg-accent px-7 text-base font-semibold text-white shadow-[0_8px_20px_-8px_rgb(15_118_110/0.6)] hover:bg-accent-dark"
+                className="flex min-h-12 items-center rounded-full bg-accent px-7 text-base font-semibold text-on-accent glow hover:bg-accent-dark"
               >
                 Check a spot
               </Link>
@@ -88,24 +89,17 @@ export default function Landing() {
             </div>
           </div>
 
-          <figure className="m-0" aria-label="Example result">
-            <div className="relative rounded-3xl border border-line bg-surface p-5 shadow-[0_24px_60px_-30px_rgb(20_24_31/0.35)]">
-              <div className="flex items-center gap-4">
-                <img src="/samples/arm_nevus.jpg" alt="" className="size-16 rounded-xl object-cover" />
-                <div>
-                  <p className="text-[11px] font-medium uppercase tracking-wide text-muted">Most likely</p>
-                  <p className="text-xl font-bold">Ordinary mole</p>
-                </div>
-              </div>
-              <div className="mt-4 h-2 rounded-full bg-routine-wash">
+          <figure className="relative m-0 flex justify-center" aria-label="Example result">
+            <HeroBody className="h-[26rem] w-auto sm:h-[32rem]" />
+            <div className="absolute bottom-6 right-0 w-60 rounded-2xl border border-line bg-surface/80 p-4 backdrop-blur glow sm:right-4">
+              <p className="text-[11px] font-medium uppercase tracking-wide text-muted">Most likely</p>
+              <p className="text-lg font-bold">Ordinary mole</p>
+              <div className="mt-2 h-1.5 rounded-full bg-routine-wash">
                 <span className="block h-full w-[92%] rounded-full bg-accent" />
               </div>
-              <div className="mt-4 rounded-xl bg-routine-wash px-4 py-3 text-sm">
-                <span className="font-semibold">Monitor it</span>
-                <span className="text-muted"> · mention at your next visit</span>
-              </div>
+              <p className="mt-2 text-xs text-muted"><span className="font-semibold text-ink">Monitor it</span> · left forearm</p>
             </div>
-            <figcaption className="mt-3 text-center text-xs text-muted">Example result (illustration)</figcaption>
+            <figcaption className="sr-only">Example result (illustration)</figcaption>
           </figure>
         </section>
 

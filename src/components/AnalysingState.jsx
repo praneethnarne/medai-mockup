@@ -24,7 +24,7 @@ export default function AnalysingState({ stageIndex, imageUrl, live = false }) {
                     aria-hidden="true"
                     className={`flex size-5 shrink-0 items-center justify-center rounded-full border ${
                       done
-                        ? "border-accent bg-accent text-white"
+                        ? "border-accent bg-accent text-on-accent"
                         : active
                           ? "border-accent text-accent"
                           : "border-line text-line"
