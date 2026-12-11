@@ -4,6 +4,8 @@ import GradcamPanel from "../components/GradcamPanel.jsx";
 import CareGuidance from "../components/CareGuidance.jsx";
 import ProbabilityBars from "../components/ProbabilityBars.jsx";
 import Section, { More } from "../components/Section.jsx";
+import BodyMap, { REGIONS } from "../components/BodyMap.jsx";
+import BODY_EVAL from "../data/bodySiteEval.json";
 import { CONDITIONS, DISCLAIMER } from "../data/conditions.js";
 import { EMERGENCY, GROUPS } from "../data/groups.js";
 import { LOW_CONFIDENCE_THRESHOLD } from "../lib/mockPredict.js";
@@ -69,6 +71,34 @@ function ConfidenceMeter({ value, groupValue, threshold }) {
         Answers only above {whole(threshold)}
       </p>
     </div>
+  );
+}
+
+// Where the spot is, and how the model has done on test photos from that body area.
+// Figures come from bodySiteEval.json, copied from the evaluation results file it names.
+function Location({ region }) {
+  const r = REGIONS[region];
+  if (!r) return null;
+  const e = BODY_EVAL.body_site[r.site];
+  return (
+    <Section title="Where the spot is" why="Keep track of each spot by where it is on the body.">
+      <div className="flex flex-col items-center gap-5 sm:flex-row sm:items-center">
+        <BodyMap value={region} readOnly size="sm" />
+        {e && (
+          <div className="flex-1 rounded-xl bg-ground p-4 text-sm">
+            <p className="font-semibold">{r.site}</p>
+            <p className="mt-1 text-muted">
+              On {e.n} test photos from this body area, the model's risk group was right{" "}
+              <span className="font-mono text-ink">{Math.round(e.accuracy * 100)}%</span> of the time
+              {e.accuracy_ci && <> (95% range {Math.round(e.accuracy_ci[0] * 100)}–{Math.round(e.accuracy_ci[1] * 100)}%)</>}.
+            </p>
+            {e.low_support && (
+              <p className="mt-2 text-xs text-prompt">Few test photos from this area, so treat this figure with caution.</p>
+            )}
+          </div>
+        )}
+      </div>
+    </Section>
   );
 }
 
@@ -216,7 +246,7 @@ export default function Result() {
       <div className="flex flex-col gap-4">
         {status === "unfamiliar" && (
           <Notice tone="prompt" title="I don't recognise this image">
-            It doesn't look like the skin spots MEdAI was trained on, so it won't treat this as a
+            It doesn't look like the skin spots Epiderma was trained on, so it won't treat this as a
             reliable answer.
             {condition && <> Closest match: <b className="font-semibold">{condition.name}</b>.</>}{" "}
             If you're worried, show it to a doctor. Or retake it: good light, spot filling the frame.
@@ -236,6 +266,7 @@ export default function Result() {
         {showSpot && (
           <>
             <Hero result={result} condition={condition} threshold={threshold} />
+            {result.region && <Location region={result.region} />}
             <CareGuidance code={result.predicted} step={next()} />
           </>
         )}
