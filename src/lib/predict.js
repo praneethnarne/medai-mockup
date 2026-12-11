@@ -1,6 +1,6 @@
 // The seam between the interface and inference.
 //
-// With a model server configured, runPrediction() sends the photo to the real MEdAI
+// With a model server configured, runPrediction() sends the photo to the real SpotScope
 // model (the Gradio app in praneethnarne/medai, endpoint /predict_json) and returns
 // what it measured. With no server configured it falls back to the simulation in
 // mockPredict.js, and every screen says so.

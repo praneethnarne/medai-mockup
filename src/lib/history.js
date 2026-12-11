@@ -3,6 +3,7 @@
 
 import { CONDITIONS } from "../data/conditions.js";
 import { GROUPS } from "../data/groups.js";
+import { REGIONS } from "../components/BodyMap.jsx";
 
 function nameOf(row) {
   if (row.status === "unfamiliar") return "Image not recognised";
@@ -69,7 +70,7 @@ export function saveScan(result) {
       status: result.status,
       kind: result.kind?.top ?? null,
       createdAt: result.createdAt,
-      region: "This session",
+      region: result.region ? REGIONS[result.region]?.label ?? "This session" : "This session",
       simulated: result.simulated !== false,
       seeded: false,
     };

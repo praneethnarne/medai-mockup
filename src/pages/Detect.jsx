@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import Layout from "../components/Layout.jsx";
+import BodyMap from "../components/BodyMap.jsx";
 import AnalysingState from "../components/AnalysingState.jsx";
 import { PIPELINE_STAGES } from "../lib/mockPredict.js";
 import { checkServer, runPrediction, setServerUrl } from "../lib/predict.js";
@@ -20,6 +21,7 @@ export default function Detect() {
   const [stageIndex, setStageIndex] = useState(-1);
   const [forceLow, setForceLow] = useState(false);
   const [source, setSource] = useState("phone");
+  const [region, setRegion] = useState(null);
   const [error, setError] = useState(null);
   const serverUrl = useServerUrl();
   const [draftUrl, setDraftUrl] = useState(serverUrl || DEFAULT_SERVER);
@@ -76,6 +78,7 @@ export default function Detect() {
     try {
       const result = await request;
       result.imageUrl = imageUrl;
+      result.region = region;
       saveScan(result);
       navigate(`/result/${result.id}`, { state: { result } });
     } catch (e) {
@@ -214,6 +217,12 @@ export default function Detect() {
           </li>
         ))}
       </ul>
+
+      <section className="mt-6 rounded-2xl border border-line bg-surface p-5">
+        <h2 className="text-base font-semibold">Where on the body is it?</h2>
+        <p className="mb-4 text-sm text-muted">Optional. Helps you keep track of each spot, and shows how the model does on that area.</p>
+        <BodyMap value={region} onChange={setRegion} />
+      </section>
 
       <fieldset className="mt-6">
         <legend className="mb-2 text-sm font-medium">What kind of photo is it?</legend>

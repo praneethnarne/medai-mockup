@@ -1,0 +1,47 @@
+{
+  "source": "medai/results/eval/pad_ft_effb0_phoneaug__pad_ufes_20_test__subgroups.json",
+  "run": "pad_ft_effb0_phoneaug",
+  "low_support_threshold": 30,
+  "body_site": {
+    "Head and neck": {
+      "n": 125,
+      "n_malignant": 80,
+      "accuracy": 0.864,
+      "accuracy_ci": [
+        0.8,
+        0.92
+      ],
+      "low_support": false
+    },
+    "Lower extremity": {
+      "n": 10,
+      "n_malignant": 5,
+      "accuracy": 0.6,
+      "accuracy_ci": [
+        0.3,
+        0.9
+      ],
+      "low_support": true
+    },
+    "Trunk": {
+      "n": 90,
+      "n_malignant": 44,
+      "accuracy": 0.8222,
+      "accuracy_ci": [
+        0.7333,
+        0.8889
+      ],
+      "low_support": false
+    },
+    "Upper extremity": {
+      "n": 108,
+      "n_malignant": 34,
+      "accuracy": 0.7593,
+      "accuracy_ci": [
+        0.6852,
+        0.8333
+      ],
+      "low_support": false
+    }
+  }
+}

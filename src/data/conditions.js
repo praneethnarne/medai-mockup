@@ -9,7 +9,7 @@
 //    presented as conditional, not as a verdict.
 
 export const DISCLAIMER =
-  "MEdAI is a first check, not a diagnosis. Only a qualified doctor can actually diagnose a skin condition.";
+  "SpotScope is a first check, not a diagnosis. Only a qualified doctor can actually diagnose a skin condition.";
 
 export const TRIAGE = {
   urgent: {
