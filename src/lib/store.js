@@ -91,6 +91,17 @@ const wantsKeep = () => {
   }
 };
 
+/** Copies that the model-server library saved by itself before it was told not to. */
+function clearServerCopies() {
+  try {
+    Object.keys(localStorage)
+      .filter((k) => k.startsWith("gradio:run-history:"))
+      .forEach((k) => localStorage.removeItem(k));
+  } catch {
+    // storage unavailable: nothing was kept
+  }
+}
+
 const clearDb = () =>
   tx("readwrite", (t) => {
     t.objectStore("scans").clear();
@@ -98,6 +109,7 @@ const clearDb = () =>
   });
 
 export const ready = (async () => {
+  clearServerCopies();
   let keep = wantsKeep();
   let data = readSession();
   if (keep) {
@@ -222,6 +234,7 @@ export async function setKeep(keep) {
 
 export async function deleteEverything() {
   await ready;
+  clearServerCopies();
   emit({ ...EMPTY, saveFailed: false });
   sessionStorage.removeItem(SESSION);
   await clearDb();

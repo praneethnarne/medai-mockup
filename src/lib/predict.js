@@ -61,7 +61,8 @@ let cached = { url: null, client: null };
 async function client(url) {
   if (cached.url !== url || !cached.client) {
     const { Client } = await import("@gradio/client"); // large, and only needed with a server
-    cached = { url, client: await Client.connect(url) };
+    // Left on, it keeps its own copy of every photo and result, out of reach of "Delete everything".
+    cached = { url, client: await Client.connect(url, { record_history: false }) };
   }
   return cached.client;
 }
