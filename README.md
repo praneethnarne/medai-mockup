@@ -29,9 +29,11 @@ python backend/src/eval/export_browser.py --runs pad_ft_effb0_phoneaug ham_effb0
 - **Answers, or says it can't.** No answer when the score is too low, the photo is unlike anything
   in training, or it is blank. If a photo may not be skin, a caution is shown beside the result: that
   check wrongly doubts darker skin more often, so it never hides an answer.
-- **Shows why.** A Grad-CAM heatmap for the actual prediction.
+- **Shows why, in 3D.** The photo rises where the model looked (Grad-CAM for the actual prediction).
 - **Says what to do.** When the likeliest type, the risk group and the reported symptoms disagree,
   the most cautious one sets the advice (`src/lib/triage.js`).
+- **Remembers where it is.** Turn a 3D body and tap the place; saved spots show as pins on it, most
+  serious first. Without WebGL, flat versions are used.
 - **Follows a spot over time**, with a slider between two photos.
 - **Prints a one-page summary** for a doctor.
 - **Works offline** after the first visit (production build only).
@@ -45,6 +47,8 @@ Scans are deleted when the tab closes unless "Keep my scans on this device" is o
 |---|---|
 | `src/lib/engine/` | The model, photo preparation and answer rules, run in a Web Worker |
 | `src/lib/triage.js` | The safety rules. Tested in `tests/` |
+| `src/lib/bodyShape.js` | The 3D body, shaped in code. `npm run body` rewrites `src/assets/body.bin` |
+| `src/components/*Scene.js` | The two 3D scenes (three.js), loaded only when shown |
 | `src/lib/store.js` | Scans and tracked spots |
 | `src/lib/predict.js` | Chooses the source: a connected server, this device, or the simulation |
 | `src/lib/mockPredict.js` | The only file that makes results up |

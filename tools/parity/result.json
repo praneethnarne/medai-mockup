@@ -1,6 +1,6 @@
 {
   "what": "Browser vs Python, written by tools/parity/run.js",
-  "date": "2026-12-25",
+  "date": "2026-12-26",
   "photos": 453,
   "sameTopType": 453,
   "sameVerdict": 453,
@@ -12,7 +12,7 @@
       "sameVerdict": 333,
       "medianProbDiff": 0.00097,
       "maxProbDiff": 0.00645,
-      "medianMs": 145
+      "medianMs": 211
     },
     "dermatoscope test photo": {
       "photos": 100,
@@ -20,7 +20,7 @@
       "sameVerdict": 100,
       "medianProbDiff": 0.00124,
       "maxProbDiff": 0.01414,
-      "medianMs": 162
+      "medianMs": 150
     },
     "sideways": {
       "photos": 5,
@@ -28,7 +28,7 @@
       "sameVerdict": 5,
       "medianProbDiff": 0.00126,
       "maxProbDiff": 0.0016,
-      "medianMs": 225
+      "medianMs": 214
     },
     "12mp": {
       "photos": 5,
@@ -36,7 +36,7 @@
       "sameVerdict": 5,
       "medianProbDiff": 0.00082,
       "maxProbDiff": 0.00189,
-      "medianMs": 674
+      "medianMs": 556
     },
     "png": {
       "photos": 5,
@@ -44,7 +44,7 @@
       "sameVerdict": 5,
       "medianProbDiff": 0.00113,
       "maxProbDiff": 0.00168,
-      "medianMs": 222
+      "medianMs": 223
     },
     "wide": {
       "photos": 5,
@@ -52,9 +52,9 @@
       "sameVerdict": 5,
       "medianProbDiff": 0.00182,
       "maxProbDiff": 0.00202,
-      "medianMs": 179
+      "medianMs": 176
     }
   },
   "worst": [],
-  "seconds": 112
+  "seconds": 140
 }

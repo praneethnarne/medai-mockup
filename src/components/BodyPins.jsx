@@ -27,7 +27,7 @@ export default function BodyPins({ scans, spots }) {
       <div className="min-w-0 self-start md:pt-4">
         <h2 className="text-lg font-semibold">Where your spots are</h2>
         {state !== "flat" && <p className="mt-1 text-sm text-muted">Drag the figure to turn it. Tap a pin to open it.</p>}
-        <ul className="mt-3 max-h-72 divide-y divide-line overflow-y-auto">
+        <ul className="-mx-1 mt-3 max-h-72 divide-y divide-line overflow-y-auto p-1">
           {places.map((p) => (
             <li key={p.id}>
               <Link
