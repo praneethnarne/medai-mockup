@@ -82,6 +82,11 @@ export default function CameraGuide({ previous, onPhoto, onClose }) {
     };
   }, []);
 
+  function close() {
+    dialog.current.close(); // gives the focus back to the button that opened it
+    onClose(); // now, not when the browser gets round to its close event
+  }
+
   function take() {
     const v = video.current;
     const { side, x, y } = centreSquare(v.videoWidth, v.videoHeight);
@@ -125,7 +130,7 @@ export default function CameraGuide({ previous, onPhoto, onClose }) {
           </>
         )}
         <div className="flex w-full max-w-md flex-wrap items-center justify-center gap-3">
-          <button type="button" className={button} onClick={() => dialog.current.close()}>{state === "failed" ? "Back" : "Cancel"}</button>
+          <button type="button" className={button} onClick={close}>{state === "failed" ? "Back" : "Cancel"}</button>
           {state === "live" && (
             <button type="button" onClick={take} className="min-h-14 rounded-full bg-accent px-7 font-semibold text-on-accent hover:bg-accent-dark">Take photo</button>
           )}
