@@ -1,0 +1,10 @@
+{
+  "image": "PAD-UFES-20 test photo ISIC_6388655 (CC BY, Federal University of Espírito Santo)",
+  "predicted": "mel",
+  "triage": {
+    "malignant": 0.945,
+    "benign": 0.0549,
+    "indeterminate": 0.0001
+  },
+  "threshold": 0.64
+}

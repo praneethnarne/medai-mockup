@@ -1,14 +1,14 @@
 import { useState } from "react";
 
 // Two photos of one spot, one over the other; drag to wipe between them.
-export default function CompareSlider({ before, after, beforeLabel, afterLabel }) {
+export default function CompareSlider({ before, after, beforeLabel, afterLabel, beforeAlt, afterAlt, sliderLabel }) {
   const [at, setAt] = useState(50);
   return (
     <div className="relative aspect-square w-full select-none overflow-hidden rounded-xl bg-ground has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent">
-      <img src={after} alt={`Photo from ${afterLabel}`} className="absolute inset-0 size-full object-cover" />
+      <img src={after} alt={afterAlt ?? `Photo from ${afterLabel}`} className="absolute inset-0 size-full object-cover" />
       <img
         src={before}
-        alt={`Photo from ${beforeLabel}`}
+        alt={beforeAlt ?? `Photo from ${beforeLabel}`}
         className="absolute inset-0 size-full object-cover"
         style={{ clipPath: `inset(0 ${100 - at}% 0 0)` }}
       />
@@ -27,7 +27,7 @@ export default function CompareSlider({ before, after, beforeLabel, afterLabel }
         max="100"
         value={at}
         onChange={(e) => setAt(Number(e.target.value))}
-        aria-label="Slide between the earlier and later photo"
+        aria-label={sliderLabel ?? "Slide between the earlier and later photo"}
         className="absolute inset-0 size-full cursor-ew-resize touch-pan-y opacity-0"
       />
     </div>
