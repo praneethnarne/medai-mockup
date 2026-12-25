@@ -12,7 +12,7 @@ import BODY_EVAL from "../data/bodySiteEval.json";
 import { CONDITIONS, DISCLAIMER } from "../data/conditions.js";
 import { EMERGENCY, GROUPS } from "../data/groups.js";
 import { deleteScan, trackSpot, updateScan, useStore } from "../lib/store.js";
-import { careLevel, isGroupAnswer, riskOverridesType, statusOf, titleOf, topRisk, warningSigns } from "../lib/triage.js";
+import { careLevel, doubted, isGroupAnswer, riskOverridesType, statusOf, titleOf, topRisk, warningSigns } from "../lib/triage.js";
 
 const lower = (s) => s[0].toLowerCase() + s.slice(1);
 const whole = (v) => `${Math.round(v * 100)}%`;
@@ -71,16 +71,16 @@ function RiskMix({ triage }) {
 }
 
 // With these, a score would lend weight to something that isn't an answer.
-const NO_SCORES = ["unfamiliar", "not_skin"];
+const NO_SCORES = ["unfamiliar", "blank"];
 
 function headline(result) {
   const condition = CONDITIONS[result.predicted];
   const status = statusOf(result);
-  if (status === "not_skin")
+  if (status === "blank")
     return {
       over: "No answer",
-      title: "This doesn't look like skin",
-      text: "Take a close photo of the spot in good light, with nothing else in the frame. This check can be wrong, so if the photo is of your skin, say so below.",
+      title: "There's nothing to see in this photo",
+      text: "It looks blank. Take a close photo of the spot in good light, with the spot filling the frame.",
     };
   if (status === "unfamiliar")
     return {
@@ -158,8 +158,8 @@ function careReason(result) {
     return `You said it is ${signs.join(", ").toLowerCase()}. A doctor should look at that, whatever the photo shows.`;
   const risk = riskOverridesType(result);
   if (risk) return `Taken together, the ${RISK_WORDS[risk]} types score highest. A doctor needs to look at it.`;
-  if (result.skinConfirmed && careLevel({ ...result, skinConfirmed: false, status: "answer" }) === "routine")
-    return "The app wasn't sure this photo was skin, so don't rely on a harmless answer.";
+  if (doubted(result) && careLevel({ ...result, doubtSkin: false, shownAnyway: false, status: "answer" }) === "routine")
+    return "The app wasn't sure about this photo, so don't rely on a harmless answer.";
   return null;
 }
 
@@ -233,17 +233,18 @@ export default function Result() {
         <div className="flex flex-col gap-4">
           {group ? <GroupGuidance group={result.kind.top} confidence={result.kind.confidence} /> : <Hero result={result} />}
 
-          {statusOf(result) === "not_skin" && (
+          {statusOf(result) === "blank" && (
             <div className="flex flex-wrap gap-3">
               <Link to="/detect" className="inline-flex min-h-11 items-center rounded-xl bg-accent px-5 font-semibold text-on-accent hover:bg-accent-dark">Take another photo</Link>
-              <button type="button" onClick={() => updateScan(result.id, { skinConfirmed: true })} className="min-h-11 rounded-xl border border-line px-5 font-semibold hover:bg-surface">
-                It is skin, show the result
+              <button type="button" onClick={() => updateScan(result.id, { shownAnyway: true })} className="min-h-11 rounded-xl border border-line px-5 font-semibold hover:bg-surface">
+                Show the result anyway
               </button>
             </div>
           )}
-          {result.skinConfirmed && (
+          {doubted(result) && statusOf(result) !== "blank" && (
             <p className="rounded-xl border border-prompt/30 bg-prompt-wash px-4 py-3 text-sm">
-              <span className="font-semibold text-prompt">Trust this one less.</span> The app didn't think this photo was skin, and you said it is.
+              <span className="font-semibold text-prompt">Check the photo.</span> The app isn't sure it shows skin. If it does, a clearer or closer
+              one may help. The app makes this mistake more often with darker skin.
             </p>
           )}
 
@@ -262,7 +263,7 @@ export default function Result() {
             </p>
           )}
 
-          {statusOf(result) !== "not_skin" && (result.heatUrl || result.focus) && (
+          {statusOf(result) !== "blank" && (result.heatUrl || result.focus) && (
             <GradcamPanel imageUrl={result.photoUrl ?? result.imageUrl} focus={result.focus} cropUrl={result.cropUrl} heatUrl={result.heatUrl} />
           )}
 

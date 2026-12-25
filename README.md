@@ -26,7 +26,8 @@ python backend/src/eval/export_browser.py --runs pad_ft_effb0_phoneaug ham_effb0
 ## What it does
 
 - **Answers, or says it can't.** No answer when the score is too low, the photo is unlike anything
-  in training, or it isn't skin. "Not skin" can be overruled by the person.
+  in training, or it is blank. If a photo may not be skin, a caution is shown beside the result: that
+  check wrongly doubts darker skin more often, so it never hides an answer.
 - **Shows why.** A Grad-CAM heatmap for the actual prediction.
 - **Says what to do.** When the likeliest type, the risk group and the reported symptoms disagree,
   the most cautious one sets the advice (`src/lib/triage.js`).

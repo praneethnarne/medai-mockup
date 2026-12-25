@@ -34,7 +34,7 @@ export const warningSigns = (symptoms) =>
 
 /** Older saved results and simulated ones may lack `status`. */
 export const statusOf = (r) => {
-  if (r.status === "not_skin" && r.skinConfirmed) return afterConfirm(r); // the person knows better
+  if (r.status === "blank" && r.shownAnyway) return afterConfirm(r); // the person knows better
   return r.status ?? (r.lowConfidence ? "unsure" : "answer");
 };
 
@@ -62,6 +62,9 @@ export function riskOverridesType(result) {
   return rank.indexOf(risk) > rank.indexOf(typeRisk) ? risk : null;
 }
 
+/** The photo itself is in doubt, so a harmless answer from it can't be relied on. */
+export const doubted = (r) => Boolean(r.doubtSkin || r.shownAnyway);
+
 /** routine | prompt | urgent */
 export function careLevel(result) {
   let level;
@@ -71,14 +74,14 @@ export function careLevel(result) {
     level = CONDITIONS[result.predicted]?.triage ?? "prompt";
     if (riskOverridesType(result)) level = worse(level, "prompt");
   }
-  if (result.skinConfirmed) level = worse(level, "prompt"); // the app doubted the photo itself
+  if (doubted(result)) level = worse(level, "prompt");
   return warningSigns(result.symptoms).length ? worse(level, "prompt") : level;
 }
 
 /** Short name for lists and headings. */
 export function titleOf(result) {
   const status = statusOf(result);
-  if (status === "not_skin") return "Doesn't look like skin";
+  if (status === "blank") return "Nothing to see in this photo";
   if (status === "unfamiliar") return "Photo not recognised";
   if (isGroupAnswer(result)) return GROUPS[result.kind.top]?.name ?? result.kind.top;
   if (status === "unsure") return "Not sure, see a doctor";

@@ -10,6 +10,7 @@ run = "pad_ft_effb0_phoneaug"
 t, c = load(f"{run}__pad_ufes_20_test__triage.json"), load(f"{run}__pad_ufes_20_calibration.json")
 f, x, b = load(f"{run}__fitzpatrick17k.json"), load(f"{run}__nonlesion_catch.json"), load("browser_export.json")
 g = load(f"{run}__skin_gate.json")
+tone = load(f"{run}__skin_gate_by_tone.json")["fitzpatrick17k_by_band"]
 folds = [load(f"pad_cv_effb0_f{k}__pad_cv_f{k}_test__triage.json") for k in range(5)]
 out = {
     "source": "medai results/eval, copied by src/data/build_evaluation.py",
@@ -30,7 +31,8 @@ out = {
                  for g, v in f["by_group"].items()],
     "textures": {"n": x["dtd_textures"]["n"], "answered": x["dtd_textures"]["answered"]},
     "skinCheck": {"skinAccepted": g["test"]["skin_accepted"], "nSkin": g["n"]["skin_test"],
-                  "texturesRejected": g["test"]["held_out_textures_rejected"], "nTextures": g["n"]["textures_test"]},
+                  "texturesRejected": g["test"]["held_out_textures_rejected"], "nTextures": g["n"]["textures_test"],
+                  "wronglyDoubted": {k: 1 - v["share_accepted"] for k, v in tone.items()}},
     "browser": b["runs"],
     "browserCheck": json.loads((pathlib.Path(__file__).parents[2] / "tools/parity/result.json").read_text()),
 }

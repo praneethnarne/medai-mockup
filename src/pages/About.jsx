@@ -84,7 +84,7 @@ export default function About() {
           </p>
         </Section>
 
-        <Section title="It misses more cancers on darker skin" why="Measured on a second set of clinic photos, much harder than phone photos of one spot.">
+        <Section title="It misses more cancers on darker skin" why="Measured on photos from online skin atlases, which are much harder than phone photos of one spot.">
           <div className="flex max-w-xl flex-col gap-4">
             {e.skinTone.map((s) => <Bar key={s.group} label={SKIN[s.group]} value={s.malignantRecall} note={`Share of ${s.nMalignant} cancers it flagged as cancer`} />)}
           </div>
@@ -96,7 +96,7 @@ export default function About() {
         <Section title="What it can't do">
           <ul className="flex max-w-2xl list-disc flex-col gap-2 ps-5 text-muted">
             <li>Judge anything but single skin spots. Rashes, wounds, bites and infections are outside what it knows.</li>
-            <li>Always spot a photo that isn't skin. It caught {pct(e.skinCheck.texturesRejected)} of {e.skinCheck.nTextures.toLocaleString()} texture pictures it had never seen, but everyday objects and scenes are less tested and some get through.</li>
+            <li>Always spot a photo that isn't skin. It caught {pct(e.skinCheck.texturesRejected)} of {e.skinCheck.nTextures.toLocaleString()} texture pictures it had never seen, but everyday objects and scenes are less tested and some get through. It also wrongly doubts real skin: {pct(e.skinCheck.wronglyDoubted["I-II"])} of photos of lighter skin and {pct(e.skinCheck.wronglyDoubted["V-VI"])} of darker skin. That is why it only adds a caution and never hides the result.</li>
             <li>Tell whether a spot has changed. Comparing photos over time is up to you and your doctor.</li>
             <li>Diagnose. Only a doctor can, often with a biopsy.</li>
           </ul>

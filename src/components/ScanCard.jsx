@@ -14,7 +14,7 @@ export default function ScanCard({ scan }) {
           {REGIONS[scan.region]?.label && `${REGIONS[scan.region].label}, `}
           {new Date(scan.createdAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}
         </span>
-        {statusOf(scan) !== "not_skin" && <span className="mt-1.5"><TriageBadge triage={careLevel(scan)} size="sm" /></span>}
+        {statusOf(scan) !== "blank" && <span className="mt-1.5"><TriageBadge triage={careLevel(scan)} size="sm" /></span>}
         {scan.simulated !== false && <span className="text-xs text-prompt">Simulated</span>}
       </span>
     </Link>

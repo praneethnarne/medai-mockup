@@ -44,17 +44,26 @@ test("unfamiliar needs both an alien photo and no type above half", () => {
   assert.equal(decide(at({ nv: 0.9, mel: 0.1 }), meta, far).status, "answer");
 });
 
-test("a photo that isn't skin gets no answer, until the person says it is", () => {
+test("a blank photo gets no answer unless the person asks for it", () => {
   const probs = at({ mel: 0.95, nv: 0.05 });
-  for (const extra of [{ skin: -0.1 }, { detail: 1 }]) assert.equal(decide(probs, meta, 0, extra).status, "not_skin");
-  assert.equal(decide(probs, meta, 0, { skin: 0, detail: 40 }).status, "answer");
-  const r = { ...result({ mel: 0.95, nv: 0.05 }), status: "not_skin" };
-  assert.equal(titleOf(r), "Doesn't look like skin");
-  assert.notEqual(careLevel(r), "routine");
-  assert.equal(careLevel({ ...r, skinConfirmed: true }), "urgent");
-  assert.equal(careLevel({ ...result({ nv: 1 }), status: "not_skin", skinConfirmed: true }), "prompt");
-  const weak = { ...result({ nv: 0.6, mel: 0.4 }), status: "not_skin", skinConfirmed: true };
-  assert.equal(careLevel(weak), "prompt");
+  assert.equal(decide(probs, meta, 0, { detail: 1 }).status, "blank");
+  assert.equal(decide(probs, meta, 0, { detail: 40 }).status, "answer");
+  const blank = { ...result({ nv: 1 }), status: "blank" };
+  assert.notEqual(careLevel(blank), "routine");
+  assert.equal(careLevel({ ...blank, shownAnyway: true }), "prompt");
+  assert.equal(careLevel({ ...result({ mel: 0.95, nv: 0.05 }), status: "blank", shownAnyway: true }), "urgent");
+});
+
+test("doubting that a photo is skin never hides the result, and never lowers the advice", () => {
+  const d = decide(at({ mel: 0.95, nv: 0.05 }), meta, 0, { skin: -5 });
+  assert.equal(d.doubtSkin, true);
+  assert.equal(d.status, "answer");
+  for (const type of Object.keys(CONDITIONS)) {
+    const plain = careLevel(result({ [type]: 1 }));
+    const doubtful = careLevel(result({ [type]: 1 }, { doubtSkin: true }));
+    assert.notEqual(doubtful, "routine");
+    assert.ok(ORDER.indexOf(doubtful) >= ORDER.indexOf(plain), type);
+  }
 });
 
 test("reported symptoms only ever raise the advice", () => {

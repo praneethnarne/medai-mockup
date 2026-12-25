@@ -128,7 +128,12 @@
     "skinAccepted": 0.9931,
     "nSkin": 1160,
     "texturesRejected": 0.9484,
-    "nTextures": 1920
+    "nTextures": 1920,
+    "wronglyDoubted": {
+      "I-II": 0.025800000000000045,
+      "III-IV": 0.08050000000000002,
+      "V-VI": 0.13139999999999996
+    }
   },
   "browser": [
     {

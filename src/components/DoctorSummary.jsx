@@ -1,6 +1,6 @@
 import { REGIONS } from "./BodyMap.jsx";
 import { DISCLAIMER, TRIAGE, clinicalName } from "../data/conditions.js";
-import { SYMPTOMS, careLevel, isGroupAnswer, statusOf, titleOf } from "../lib/triage.js";
+import { SYMPTOMS, careLevel, doubted, isGroupAnswer, statusOf, titleOf } from "../lib/triage.js";
 import evaluation from "../data/evaluation.json";
 
 const pct = (v) => `${Math.round(v * 100)}%`;
@@ -42,19 +42,19 @@ export default function DoctorSummary({ result, spot, earlier = [] }) {
       {result.note && <p className="whitespace-pre-wrap">Note: {result.note}</p>}
 
       <h2 className="mt-4 text-[13pt] font-bold">From the model</h2>
-      {statusOf(result) === "not_skin" ? (
-        <p>No result: the app did not recognise this photo as skin.</p>
+      {statusOf(result) === "blank" ? (
+        <p>No result: the photo looked blank to the app.</p>
       ) : (
         <p>Result: {titleOf(result)}. Advice shown to the patient: {TRIAGE[careLevel(result)].label.toLowerCase()}.</p>
       )}
-      {result.skinConfirmed && <p>The app did not recognise this photo as skin; the patient confirmed that it is.</p>}
-      {statusOf(result) !== "not_skin" && result.triage && (
+      {doubted(result) && <p>The app was not sure this photo shows skin, so its result is less reliable.</p>}
+      {statusOf(result) !== "blank" && result.triage && (
         <p>
           Risk group: cancer {pct(result.triage.malignant ?? 0)}, pre-cancer {pct(result.triage.indeterminate ?? 0)}, harmless{" "}
           {pct(result.triage.benign ?? 0)}. It answers only above {pct(result.threshold)}.
         </p>
       )}
-      {statusOf(result) !== "not_skin" && !isGroupAnswer(result) && types.length > 1 && (
+      {statusOf(result) !== "blank" && !isGroupAnswer(result) && types.length > 1 && (
         <p>Types: {types.map(([c, v]) => `${clinicalName(c)} ${pct(v)}`).join(", ")}</p>
       )}
 

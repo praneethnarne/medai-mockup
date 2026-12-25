@@ -111,7 +111,7 @@ async function predict({ file, model, base }, onProgress) {
   const out = await session.run({ image });
   const probs = Array.from(out.probs.data);
   const oodScore = out.ood.data[0];
-  const { status, top, triage } = decide(probs, meta, oodScore, {
+  const { status, top, triage, doubtSkin } = decide(probs, meta, oodScore, {
     skin: meta.skinGate ? out.skin.data[0] : 0,
     detail: greyDetail(rgb),
   });
@@ -129,6 +129,7 @@ async function predict({ file, model, base }, onProgress) {
     threshold: meta.threshold,
     kind: null,
     status,
+    doubtSkin,
     predicted: meta.classes[top],
     confidence: probs[top],
     triage,
