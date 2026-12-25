@@ -83,13 +83,22 @@ function writeSession() {
   }
 }
 
-export const ready = (async () => {
-  let keep = false;
+const wantsKeep = () => {
   try {
-    keep = localStorage.getItem(KEEP) === "yes";
+    return localStorage.getItem(KEEP) === "yes";
   } catch {
-    // storage unavailable: this tab only
+    return false; // storage unavailable: this tab only
   }
+};
+
+const clearDb = () =>
+  tx("readwrite", (t) => {
+    t.objectStore("scans").clear();
+    t.objectStore("spots").clear();
+  });
+
+export const ready = (async () => {
+  let keep = wantsKeep();
   let data = readSession();
   if (keep) {
     try {
@@ -97,16 +106,45 @@ export const ready = (async () => {
     } catch {
       keep = false;
     }
+  } else {
+    // Keeping is off, so nothing may be left behind, whatever went wrong earlier.
+    await clearDb().catch(() => {});
   }
   emit({ scans: newestFirst(data.scans), spots: newestFirst(data.spots), keep, ready: true });
 })();
 
+// Other tabs on the same site. Without this, a tab left open after keeping is turned off elsewhere
+// would go on saving photos that no page shows and no button deletes.
+const channel = typeof BroadcastChannel === "undefined" ? null : new BroadcastChannel("spotscope");
+const tellTabs = () => channel?.postMessage("changed");
+
+async function followOtherTab() {
+  await ready;
+  const keep = wantsKeep();
+  if (keep) {
+    if (!state.keep) {
+      const mine = { scans: state.scans, spots: state.spots }; // this tab's own scans join the kept ones
+      await tx("readwrite", (t) => {
+        for (const name of ["scans", "spots"]) mine[name].forEach((r) => t.objectStore(name).put(r));
+      });
+      sessionStorage.removeItem(SESSION);
+    }
+    const data = await readAll();
+    emit({ scans: newestFirst(data.scans), spots: newestFirst(data.spots), keep: true });
+  } else if (state.keep) {
+    emit({ ...EMPTY, keep: false }); // the tab that turned it off still has them until it closes
+  }
+}
+if (channel) channel.onmessage = () => followOtherTab().catch(() => {});
+
 async function put(name, row) {
   await ready;
+  if (state.keep && !wantsKeep()) await followOtherTab(); // turned off elsewhere a moment ago
   emit({ [name]: newestFirst([row, ...state[name].filter((r) => r.id !== row.id)]) });
   if (!state.keep) return writeSession();
   try {
     await tx("readwrite", (t) => t.objectStore(name).put(row));
+    tellTabs();
     if (state.saveFailed) emit({ saveFailed: false });
   } catch {
     emit({ saveFailed: true });
@@ -139,8 +177,9 @@ export const renameSpot = (spot, name) => put("spots", { ...spot, name });
 export async function deleteScan(id) {
   await ready;
   emit({ scans: state.scans.filter((s) => s.id !== id) });
-  if (state.keep) await tx("readwrite", (t) => t.objectStore("scans").delete(id));
-  else writeSession();
+  if (!state.keep) return writeSession();
+  await tx("readwrite", (t) => t.objectStore("scans").delete(id));
+  tellTabs();
 }
 
 /** Stops following the spot. Its scans stay in the history. */
@@ -156,6 +195,7 @@ export async function deleteSpot(id) {
     t.objectStore("spots").delete(id);
     freed.forEach((s) => t.objectStore("scans").put(s));
   });
+  tellTabs();
 }
 
 export async function setKeep(keep) {
@@ -169,15 +209,14 @@ export async function setKeep(keep) {
     sessionStorage.removeItem(SESSION);
     navigator.storage?.persist?.().catch(() => {}); // ask the browser not to clear it
     emit({ keep: true, saveFailed: false });
+    tellTabs();
   } else {
     // Back to this tab only: the stored copy goes, what is on screen stays until the tab closes.
     localStorage.removeItem(KEEP);
     emit({ keep: false });
     writeSession();
-    await tx("readwrite", (t) => {
-      t.objectStore("scans").clear();
-      t.objectStore("spots").clear();
-    });
+    tellTabs(); // before clearing, so no other tab saves in between
+    await clearDb();
   }
 }
 
@@ -185,9 +224,6 @@ export async function deleteEverything() {
   await ready;
   emit({ ...EMPTY, saveFailed: false });
   sessionStorage.removeItem(SESSION);
-  if (state.keep)
-    await tx("readwrite", (t) => {
-      t.objectStore("scans").clear();
-      t.objectStore("spots").clear();
-    });
+  await clearDb();
+  tellTabs();
 }

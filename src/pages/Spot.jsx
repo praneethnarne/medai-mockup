@@ -46,6 +46,7 @@ export default function Spot() {
       <Link to="/dashboard" className="text-sm font-medium text-accent-dark hover:underline">Your scans</Link>
       <div className="mt-3 flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0 flex-1">
+          <h1 className="sr-only">{spot.name}</h1>
           <input
             aria-label="Name of this spot"
             defaultValue={spot.name}
