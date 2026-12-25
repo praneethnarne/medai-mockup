@@ -1,0 +1,81 @@
+import { REGIONS } from "./BodyMap.jsx";
+import { CONDITIONS, DISCLAIMER, TRIAGE } from "../data/conditions.js";
+import { SYMPTOMS, careLevel, isGroupAnswer, titleOf } from "../lib/triage.js";
+import evaluation from "../data/evaluation.json";
+
+const pct = (v) => `${Math.round(v * 100)}%`;
+const when = (iso) => new Date(iso).toLocaleString(undefined, { dateStyle: "long", timeStyle: "short" });
+
+// One printed page to take to an appointment. Only appears when printing or saving as PDF.
+export default function DoctorSummary({ result, spot, earlier = [] }) {
+  const noticed = SYMPTOMS.filter((s) => result.symptoms?.[s.key]).map((s) => s.label);
+  const photo = result.photoUrl ?? result.cropUrl ?? result.imageUrl;
+  const e = evaluation.phone;
+  const types = Object.entries(result.probabilities ?? {}).sort((a, b) => b[1] - a[1]).slice(0, 4);
+  return (
+    <article className="hidden text-[11pt] leading-snug text-black print:block">
+      <header className="flex items-end justify-between border-b border-black pb-2">
+        <div>
+          <h1 className="text-[18pt] font-bold">Skin spot summary</h1>
+          <p>For a doctor's appointment. Made with SpotScope, a student research project.</p>
+        </div>
+        <p className="text-right">{when(result.createdAt)}</p>
+      </header>
+      {result.simulated !== false && <p className="mt-2 border border-black p-2 font-bold">SIMULATED RESULT: not from a real model.</p>}
+
+      <div className="mt-4 grid grid-cols-2 gap-4">
+        {photo && <figure><img src={photo} alt="" className="h-64 w-full object-contain" /><figcaption>Photo</figcaption></figure>}
+        {result.heatUrl && (
+          <figure>
+            <div className="relative mx-auto size-64">
+              <img src={result.cropUrl} alt="" className="absolute inset-0 size-full" />
+              <img src={result.heatUrl} alt="" className="absolute inset-0 size-full opacity-60" />
+            </div>
+            <figcaption>What influenced the model (red = most)</figcaption>
+          </figure>
+        )}
+      </div>
+
+      <h2 className="mt-4 text-[13pt] font-bold">From the patient</h2>
+      <p>Where: {REGIONS[result.region]?.label ?? "not given"}{spot && ` (tracked as "${spot.name}")`}</p>
+      <p>Noticed: {noticed.length ? noticed.join(", ").toLowerCase() : "nothing recorded"}</p>
+      {result.note && <p className="whitespace-pre-wrap">Note: {result.note}</p>}
+
+      <h2 className="mt-4 text-[13pt] font-bold">From the model</h2>
+      <p>Result: {titleOf(result)}. Advice shown to the patient: {TRIAGE[careLevel(result)].label.toLowerCase()}.</p>
+      {result.triage && (
+        <p>
+          Risk group: cancer {pct(result.triage.malignant ?? 0)}, pre-cancer {pct(result.triage.indeterminate ?? 0)}, harmless{" "}
+          {pct(result.triage.benign ?? 0)}. It answers only above {pct(result.threshold)}.
+        </p>
+      )}
+      {!isGroupAnswer(result) && types.length > 1 && (
+        <p>Types: {types.map(([c, v]) => `${CONDITIONS[c]?.name ?? c} ${pct(v)}`).join(", ")}</p>
+      )}
+
+      {earlier.length > 0 && (
+        <>
+          <h2 className="mt-4 text-[13pt] font-bold">Earlier photos of this spot</h2>
+          <div className="flex gap-3">
+            {earlier.slice(0, 4).map((s) => (
+              <figure key={s.id}>
+                <img src={s.photoUrl ?? s.cropUrl} alt="" className="size-32 object-cover" />
+                <figcaption>{new Date(s.createdAt).toLocaleDateString(undefined, { dateStyle: "medium" })}</figcaption>
+              </figure>
+            ))}
+          </div>
+        </>
+      )}
+
+      <footer className="mt-5 border-t border-black pt-2 text-[9pt]">
+        <p>{DISCLAIMER}</p>
+        {result.source !== "dermatoscope" && result.simulated === false && (
+          <p>
+            Tested on {e.n} phone photos it had not seen: right risk group {pct(e.accuracy)} of the time; flagged{" "}
+            {pct(e.malignantRecall)} of cancers as cancer. Less reliable on darker skin. Model: {result.model}.
+          </p>
+        )}
+      </footer>
+    </article>
+  );
+}

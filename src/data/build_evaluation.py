@@ -1,0 +1,35 @@
+"""Copy the figures the site quotes out of medai's results files, so none is typed by hand.
+
+    python src/data/build_evaluation.py <medai checkout>
+"""
+import json, pathlib, sys
+
+ev = pathlib.Path(sys.argv[1]) / "results/eval"
+load = lambda n: json.loads((ev / n).read_text())  # noqa: E731
+run = "pad_ft_effb0_phoneaug"
+t, c = load(f"{run}__pad_ufes_20_test__triage.json"), load(f"{run}__pad_ufes_20_calibration.json")
+f, x, b = load(f"{run}__fitzpatrick17k.json"), load(f"{run}__nonlesion_catch.json"), load("browser_export.json")
+folds = [load(f"pad_cv_effb0_f{k}__pad_cv_f{k}_test__triage.json") for k in range(5)]
+out = {
+    "source": "medai results/eval, copied by src/data/build_evaluation.py",
+    "phone": {
+        "run": run, "n": t["n"], "accuracy": t["accuracy"], "accuracyCi": t["bootstrap_95ci"]["overall"]["accuracy"],
+        "macroF1": t["macro_f1"], "malignantRecall": t["per_class"]["malignant"]["recall"],
+        "malignantRecallCi": t["bootstrap_95ci"]["per_class_recall"]["malignant"],
+        "malignantPrecision": t["per_class"]["malignant"]["precision"],
+        "groups": t["class_names"], "confusion": t["confusion_matrix"],
+        "threshold": c["threshold"], "answered": c["test"]["coverage"],
+        "accuracyAnswered": c["test"]["accuracy_on_answered"],
+        "malignantCaughtOrReferred": c["test"]["malignant_caught_or_referred"],
+        "reliability": c["reliability_test"]["after"],
+    },
+    "crossValidation": {"n": sum(x["n"] for x in folds), "accuracy": [x["accuracy"] for x in folds],
+                        "malignantRecall": [x["per_class"]["malignant"]["recall"] for x in folds]},
+    "skinTone": [{"group": g, "nMalignant": v["n_malignant"], "malignantRecall": v["malignant_recall"]}
+                 for g, v in f["by_group"].items()],
+    "textures": {"n": x["dtd_textures"]["n"], "answered": x["dtd_textures"]["answered"]},
+    "browser": b["runs"],
+}
+dest = pathlib.Path(__file__).with_name("evaluation.json")
+dest.write_text(json.dumps(out, indent=2) + "\n")
+print(json.dumps(out)[:1800])

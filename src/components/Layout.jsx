@@ -3,13 +3,16 @@ import Logo from "./Logo.jsx";
 import DemoBadge from "./DemoBadge.jsx";
 import FooterNote from "./FooterNote.jsx";
 
-const navItems = [{ to: "/dashboard", label: "History" }];
+const navItems = [
+  { to: "/dashboard", label: "Your scans" },
+  { to: "/about", label: "Accuracy" },
+];
 
 export default function Layout({ children, wide = false }) {
   return (
     <div className="flex min-h-screen flex-col">
-      <header className="sticky top-0 z-10 border-b border-line bg-surface/85 backdrop-blur">
-        <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center gap-x-6 gap-y-3 px-4 py-3 sm:px-6">
+      <header className="print:hidden sticky top-0 z-10 border-b border-line bg-surface/85 backdrop-blur">
+        <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center gap-x-2 gap-y-2 px-4 sm:gap-x-6 py-3 sm:px-6">
           <Link to="/" className="shrink-0 rounded-sm">
             <Logo />
           </Link>
@@ -31,10 +34,10 @@ export default function Layout({ children, wide = false }) {
             ))}
           </nav>
           <div className="ms-auto flex items-center gap-3">
-            <DemoBadge compact />
+            <DemoBadge />
             <Link
               to="/detect"
-              className="flex min-h-10 items-center rounded-full bg-accent px-4 text-sm font-semibold text-on-accent hover:bg-accent-dark"
+              className="flex min-h-10 items-center whitespace-nowrap rounded-full bg-accent px-4 text-sm font-semibold text-on-accent hover:bg-accent-dark"
             >
               New scan
             </Link>
@@ -44,7 +47,7 @@ export default function Layout({ children, wide = false }) {
 
       <main className="flex-1">
         <div
-          className={`mx-auto w-full px-4 py-8 sm:px-6 sm:py-10 ${
+          className={`mx-auto w-full px-4 py-8 sm:px-6 sm:py-10 print:max-w-none print:p-0 ${
             wide ? "max-w-6xl" : "max-w-4xl"
           }`}
         >
@@ -52,7 +55,7 @@ export default function Layout({ children, wide = false }) {
         </div>
       </main>
 
-      <footer className="border-t border-line bg-surface">
+      <footer className="print:hidden border-t border-line bg-surface">
         <div className="mx-auto w-full max-w-6xl px-4 py-5 text-xs leading-relaxed text-muted sm:px-6">
           <FooterNote />
         </div>

@@ -3,6 +3,7 @@ import Logo from "../components/Logo.jsx";
 import HeroBody from "../components/HeroBody.jsx";
 import FooterNote from "../components/FooterNote.jsx";
 import DemoBadge from "../components/DemoBadge.jsx";
+import useEngine from "../lib/useLive.js";
 
 const icon = {
   camera: (
@@ -35,7 +36,8 @@ const steps = [
 const trust = [
   ["Built for phone photos", "Trained and tested on real smartphone images, not only clinic scans."],
   ["Shows its reasoning", "Every answer comes with the part of the photo that drove it."],
-  ["Says when it's unsure", "Below its confidence threshold, it refers you instead of guessing."],
+  ["Says when it's unsure", "When the score is too low, it sends you to a doctor instead of guessing."],
+  ["Private by design", "The model runs in your browser, so your photo is never uploaded.", "device"],
 ];
 
 function Icon({ name }) {
@@ -49,18 +51,19 @@ function Icon({ name }) {
 }
 
 export default function Landing() {
+  const { mode } = useEngine();
   return (
     <div className="flex min-h-screen flex-col">
       <header className="border-b border-line bg-surface">
         <div className="mx-auto flex w-full max-w-5xl items-center gap-3 px-4 py-3 sm:px-6">
           <Logo />
           <div className="ms-auto flex items-center gap-2">
-            <DemoBadge compact />
+            <DemoBadge />
             <Link
-              to="/signin"
+              to="/about"
               className="flex min-h-11 items-center rounded-md px-3 text-sm font-medium text-muted hover:bg-ground hover:text-ink"
             >
-              Demo sign-in
+              How accurate is it?
             </Link>
           </div>
         </div>
@@ -74,7 +77,7 @@ export default function Landing() {
               Worried about a spot on your skin?
             </h1>
             <p className="mt-5 max-w-xl text-lg text-muted">
-              Take a photo. SpotScope tells you what it most likely is, shows why, and what to do next.
+              Take a photo. SpotScope tells you what it most likely is, shows why, and says what to do next.{mode === "device" && " The photo never leaves your device."}
             </p>
             <div className="mt-8 flex flex-wrap items-center gap-4">
               <Link
@@ -84,7 +87,7 @@ export default function Landing() {
                 Check a spot
               </Link>
               <Link to="/dashboard" className="text-sm font-medium text-accent-dark hover:underline">
-                View past scans
+                Your scans
               </Link>
             </div>
           </div>
@@ -147,8 +150,8 @@ export default function Landing() {
         </section>
 
         <section className="border-t border-line bg-surface">
-          <div className="mx-auto grid w-full max-w-5xl gap-8 px-4 py-14 sm:grid-cols-3 sm:px-6">
-            {trust.map(([title, body]) => (
+          <div className="mx-auto grid w-full max-w-5xl gap-8 px-4 py-14 sm:grid-cols-2 lg:grid-cols-4 sm:px-6">
+            {trust.filter(([, , only]) => !only || only === mode).map(([title, body]) => (
               <div key={title}>
                 <h3 className="text-base font-semibold">{title}</h3>
                 <p className="mt-1 text-sm text-muted">{body}</p>

@@ -49,3 +49,26 @@ a, button, summary { transition: background-color .15s, color .15s, box-shadow .
 
 /* Soft glow behind primary buttons on the dark theme. */
 .glow { box-shadow: 0 0 0 1px rgb(45 212 191 / 0.25), 0 10px 30px -8px rgb(45 212 191 / 0.45); }
+
+/* The line that passes over a photo while the model works. */
+.scan::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 35%;
+  background: linear-gradient(to bottom, transparent, rgb(45 212 191 / 0.35));
+  border-bottom: 2px solid var(--color-accent);
+  animation: scan 1.6s ease-in-out infinite alternate;
+}
+@keyframes scan { from { transform: translateY(-100%); } to { transform: translateY(286%); } }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+/* Printing gives the one-page doctor summary on white paper, not the dark screen. */
+@media print {
+  @page { margin: 16mm; }
+  html { color-scheme: light; }
+  body { background: #fff; color: #000; }
+}

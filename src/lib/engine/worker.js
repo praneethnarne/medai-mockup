@@ -11,6 +11,7 @@ ort.env.wasm.numThreads = 1; // more needs special server headers; one is fast e
 
 const CACHE = "spotscope-models-v1";
 const MAX_SIDE = 4096; // beyond this phones run out of canvas memory
+const KEEP_SIDE = 720; // the copy kept with the result, for comparing photos later
 const sessions = new Map();
 
 async function download(url, onProgress) {
@@ -66,23 +67,35 @@ async function decode(file) {
   const ctx = new OffscreenCanvas(width, height).getContext("2d", { willReadFrequently: true });
   ctx.drawImage(bitmap, 0, 0, width, height);
   bitmap.close();
-  return { rgba: ctx.getImageData(0, 0, width, height).data, width, height };
+  return { rgba: ctx.getImageData(0, 0, width, height).data, width, height, canvas: ctx.canvas };
+}
+
+async function smallCopy(canvas) {
+  const k = Math.min(1, KEEP_SIDE / Math.max(canvas.width, canvas.height));
+  const out = new OffscreenCanvas(Math.round(canvas.width * k) || 1, Math.round(canvas.height * k) || 1);
+  const ctx = out.getContext("2d");
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(canvas, 0, 0, out.width, out.height);
+  return blobToDataUrl(await out.convertToBlob({ type: "image/jpeg", quality: 0.85 }));
+}
+
+async function blobToDataUrl(blob) {
+  const bytes = new Uint8Array(await blob.arrayBuffer());
+  let s = "";
+  for (let i = 0; i < bytes.length; i += 8192) s += String.fromCharCode(...bytes.subarray(i, i + 8192));
+  return `data:${blob.type};base64,${btoa(s)}`;
 }
 
 async function toDataUrl(pixels, size, type) {
   const canvas = new OffscreenCanvas(size, size);
   canvas.getContext("2d").putImageData(new ImageData(pixels, size, size), 0, 0);
-  const blob = await canvas.convertToBlob({ type, quality: 0.9 });
-  const bytes = new Uint8Array(await blob.arrayBuffer());
-  let s = "";
-  for (let i = 0; i < bytes.length; i += 8192) s += String.fromCharCode(...bytes.subarray(i, i + 8192));
-  return `data:${type};base64,${btoa(s)}`;
+  return blobToDataUrl(await canvas.convertToBlob({ type, quality: 0.9 }));
 }
 
 async function predict({ file, model, base }, onProgress) {
   const { meta, session } = await load(model, base, onProgress);
   const started = performance.now();
-  const { rgba, width, height } = await decode(file);
+  const { rgba, width, height, canvas } = await decode(file);
   const size = meta.imageSize;
   const rgb = resizeAndCrop(rgba, width, height, meta.resize, size);
   const image = new ort.Tensor("float32", toTensor(rgb, size, meta.mean, meta.std), [1, 3, size, size]);
@@ -110,6 +123,7 @@ async function predict({ file, model, base }, onProgress) {
     probabilities: Object.fromEntries(meta.classes.map((c, i) => [c, probs[i]])),
     oodScore,
     quality: photoQuality(rgba, width, height),
+    photoUrl: await smallCopy(canvas),
     cropUrl: await toDataUrl(view, size, "image/jpeg"),
     heatUrl: await toDataUrl(heatPixels(cam), size, "image/png"),
     inferenceMs,

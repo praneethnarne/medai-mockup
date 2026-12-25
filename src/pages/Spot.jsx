@@ -1,0 +1,112 @@
+import { useState } from "react";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import Layout from "../components/Layout.jsx";
+import CompareSlider from "../components/CompareSlider.jsx";
+import ScanCard from "../components/ScanCard.jsx";
+import Section from "../components/Section.jsx";
+import { REGIONS } from "../components/BodyMap.jsx";
+import { deleteSpot, renameSpot, useStore } from "../lib/store.js";
+
+const photoOf = (s) => s.photoUrl ?? s.cropUrl;
+const label = (s) => new Date(s.createdAt).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+
+export default function Spot() {
+  const { id } = useParams();
+  const navigate = useNavigate();
+  const { spots, scans, keep, ready } = useStore();
+  const spot = spots.find((s) => s.id === id);
+  const mine = scans.filter((s) => s.spotId === id && photoOf(s)); // newest first
+  const [firstId, setFirst] = useState(null);
+  const [secondId, setSecond] = useState(null);
+
+  if (!ready) return <Layout />;
+  if (!spot) {
+    return (
+      <Layout>
+        <h1 className="text-2xl font-bold">You're not tracking this spot</h1>
+        <Link to="/dashboard" className="mt-4 inline-block font-medium text-accent-dark underline">Your scans</Link>
+      </Layout>
+    );
+  }
+
+  const before = mine.find((s) => s.id === firstId) ?? mine[mine.length - 1];
+  const after = mine.find((s) => s.id === secondId) ?? mine[0];
+
+  const picker = (name, value, onChange) => (
+    <label className="flex flex-1 flex-col gap-1 text-xs text-muted">
+      {name}
+      <select value={value} onChange={(e) => onChange(e.target.value)} className="min-h-11 rounded-lg border border-line bg-ground px-3 text-sm text-ink">
+        {mine.map((s, i) => <option key={s.id} value={s.id}>{label(s)} (photo {mine.length - i})</option>)}
+      </select>
+    </label>
+  );
+
+  return (
+    <Layout>
+      <Link to="/dashboard" className="text-sm font-medium text-accent-dark hover:underline">Your scans</Link>
+      <div className="mt-3 flex flex-wrap items-end justify-between gap-4">
+        <div className="min-w-0 flex-1">
+          <input
+            aria-label="Name of this spot"
+            defaultValue={spot.name}
+            key={spot.name}
+            onBlur={(e) => {
+              const name = e.target.value.trim();
+              if (name && name !== spot.name) renameSpot(spot, name);
+              else e.target.value = spot.name;
+            }}
+            onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
+            className="w-full rounded-md bg-transparent text-3xl font-bold tracking-tight"
+          />
+          <p className="text-sm text-muted">{REGIONS[spot.region]?.label ?? "Place not recorded"}</p>
+        </div>
+        <Link to={`/detect?spot=${spot.id}`} className="flex min-h-11 items-center rounded-lg bg-accent px-5 text-sm font-semibold text-on-accent hover:bg-accent-dark">
+          Add a new photo
+        </Link>
+      </div>
+
+      {!keep && (
+        <p className="mt-5 rounded-xl border border-prompt/30 bg-prompt-wash px-4 py-3 text-sm">
+          <span className="font-semibold text-prompt">These photos are deleted when you close this tab.</span>{" "}
+          To follow this spot over time, turn on <Link to="/dashboard" className="underline">Keep my scans on this device</Link>.
+        </p>
+      )}
+
+      <div className="mt-5 flex flex-col gap-5">
+        {mine.length >= 2 ? (
+          <Section title="Has it changed?" why="Look for a new shape, new colours, a ragged edge, or growth. Any of those means see a doctor.">
+            <div className="mx-auto max-w-lg">
+              <CompareSlider before={photoOf(before)} after={photoOf(after)} beforeLabel={label(before)} afterLabel={label(after)} />
+              <div className="mt-4 flex gap-3">
+                {picker("Left", before.id, setFirst)}
+                {picker("Right", after.id, setSecond)}
+              </div>
+            </div>
+            <p className="mt-4 text-sm text-muted">
+              You are the judge here: the model scores each photo by itself and can't measure change. Different light or distance can also make a spot look different.
+            </p>
+          </Section>
+        ) : (
+          <Section title="Take another photo in about a month" why="With two photos you can slide between them and see what has changed.">
+            <p className="text-sm text-muted">If it is growing, bleeding or changing now, don't wait for the next photo. See a doctor.</p>
+          </Section>
+        )}
+
+        <section>
+          <h2 className="text-lg font-semibold">Photos</h2>
+          <ul className="mt-3 grid gap-4 sm:grid-cols-2">{mine.map((s) => <li key={s.id}><ScanCard scan={s} /></li>)}</ul>
+        </section>
+        <button
+          type="button"
+          onClick={async () => {
+            await deleteSpot(spot.id);
+            navigate("/dashboard", { replace: true });
+          }}
+          className="min-h-11 self-start text-sm text-muted underline hover:text-ink"
+        >
+          Stop tracking (keeps the photos in your scans)
+        </button>
+      </div>
+    </Layout>
+  );
+}

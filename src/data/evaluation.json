@@ -1,0 +1,151 @@
+{
+  "source": "medai results/eval, copied by src/data/build_evaluation.py",
+  "phone": {
+    "run": "pad_ft_effb0_phoneaug",
+    "n": 333,
+    "accuracy": 0.8108108108108109,
+    "accuracyCi": [
+      0.7688,
+      0.8499
+    ],
+    "macroF1": 0.8005461650039963,
+    "malignantRecall": 0.9079754601226994,
+    "malignantRecallCi": [
+      0.8614,
+      0.9511
+    ],
+    "malignantPrecision": 0.783068783068783,
+    "groups": [
+      "benign",
+      "indeterminate",
+      "malignant"
+    ],
+    "confusion": [
+      [
+        62,
+        1,
+        11
+      ],
+      [
+        6,
+        60,
+        30
+      ],
+      [
+        6,
+        9,
+        148
+      ]
+    ],
+    "threshold": 0.64,
+    "answered": 0.8708708708708709,
+    "accuracyAnswered": 0.8482758620689655,
+    "malignantCaughtOrReferred": 0.9447852760736196,
+    "reliability": [
+      {
+        "lo": 0.4,
+        "hi": 0.5,
+        "n": 12,
+        "mean_confidence": 0.4548,
+        "accuracy": 0.5833
+      },
+      {
+        "lo": 0.5,
+        "hi": 0.6,
+        "n": 20,
+        "mean_confidence": 0.5374,
+        "accuracy": 0.65
+      },
+      {
+        "lo": 0.6,
+        "hi": 0.7,
+        "n": 35,
+        "mean_confidence": 0.6556,
+        "accuracy": 0.6857
+      },
+      {
+        "lo": 0.7,
+        "hi": 0.8,
+        "n": 49,
+        "mean_confidence": 0.7552,
+        "accuracy": 0.6531
+      },
+      {
+        "lo": 0.8,
+        "hi": 0.9,
+        "n": 60,
+        "mean_confidence": 0.8548,
+        "accuracy": 0.75
+      },
+      {
+        "lo": 0.9,
+        "hi": 1.0,
+        "n": 157,
+        "mean_confidence": 0.9631,
+        "accuracy": 0.9745
+      }
+    ]
+  },
+  "crossValidation": {
+    "n": 2298,
+    "accuracy": [
+      0.8096330275229358,
+      0.805439330543933,
+      0.7948717948717948,
+      0.7751091703056768,
+      0.8144104803493449
+    ],
+    "malignantRecall": [
+      0.8840579710144928,
+      0.8906882591093117,
+      0.8868778280542986,
+      0.8578680203045685,
+      0.8847926267281107
+    ]
+  },
+  "skinTone": [
+    {
+      "group": "I-II",
+      "nMalignant": 227,
+      "malignantRecall": 0.784
+    },
+    {
+      "group": "III-IV",
+      "nMalignant": 354,
+      "malignantRecall": 0.605
+    },
+    {
+      "group": "V-VI",
+      "nMalignant": 93,
+      "malignantRecall": 0.591
+    }
+  ],
+  "textures": {
+    "n": 600,
+    "answered": 0.742
+  },
+  "browser": [
+    {
+      "run": "pad_ft_effb0_phoneaug",
+      "collection": "pad_ufes_20",
+      "images_checked": 64,
+      "mb": 11.38,
+      "max_abs_prob_diff": 0.004880070686340332,
+      "max_abs_gradcam_diff": 0.01724100112915039,
+      "max_rel_ood_diff": 0.0034326882761941168,
+      "same_top_type": 64,
+      "same_familiarity_verdict": 64
+    },
+    {
+      "run": "ham_effb0_colab",
+      "collection": "ham10000",
+      "images_checked": 64,
+      "mb": 11.39,
+      "max_abs_prob_diff": 0.006469219923019409,
+      "max_abs_gradcam_diff": 0.03208714723587036,
+      "max_rel_ood_diff": 0.00951476384709497,
+      "same_top_type": 64,
+      "same_familiarity_verdict": 64
+    }
+  ]
+}
