@@ -3,7 +3,7 @@ import { careLevel, statusOf, titleOf } from "./triage.js";
 const APP = "spotscope";
 const VERSION = 1;
 const ID = /^[\w-]{1,40}$/;
-const PHOTO = /^data:image\/(jpeg|png|webp);base64,/;
+const PHOTO = /^data:image\/(jpeg|png|webp|gif|bmp|avif|heic|heif);base64,/;
 const PHOTOS = ["photoUrl", "cropUrl", "heatUrl"];
 
 const isNumbers = (o) => o == null || (typeof o === "object" && Object.values(o).every(Number.isFinite));
@@ -15,7 +15,7 @@ function isScan(s) {
   if (!isRow(s) || !isPoint(s.point) || !isNumbers(s.triage) || !isNumbers(s.probabilities)) return false;
   if (!PHOTOS.every((k) => s[k] == null || (typeof s[k] === "string" && PHOTO.test(s[k])))) return false;
   if (s.imageUrl != null || !(s.photoUrl || s.cropUrl)) return false;
-  if (statusOf(s) === "answer" && !(s.triage && s.probabilities && Number.isFinite(s.confidence))) return false;
+  if (s.confidence != null && !Number.isFinite(s.confidence)) return false;
   if (s.quality?.issues && !Array.isArray(s.quality.issues)) return false;
   try {
     return Boolean(careLevel(s) && typeof titleOf(s) === "string");

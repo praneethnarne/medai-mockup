@@ -19,6 +19,8 @@ for (const [name, meta, onnx, want] of [
   ["connection dropped halfway", json, dropped, "unknown"],
   ["server trouble", broken, broken, "unknown"],
   ["server trouble halfway", json, broken, "unknown"],
+  ["host that refuses to say", json, () => new Response("", { status: 405 }), "unknown"],
+  ["too many requests", () => new Response("", { status: 429 }), model, "unknown"],
 ])
   test(name, async () => {
     globalThis.fetch = async (url) => (url.endsWith(".json") ? meta() : onnx());

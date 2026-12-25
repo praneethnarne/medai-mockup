@@ -36,7 +36,6 @@ test("damaged scans are skipped, not shown", () => {
     { photoUrl: null, cropUrl: null },
     { createdAt: "yesterday" },
     { id: "../x" },
-    { triage: null },
     { triage: { benign: "high" } },
     { point: [0, 1] },
     { quality: { issues: "blurry" } },
@@ -50,4 +49,10 @@ test("other files are refused with a reason", () => {
   assert.throws(() => readBackup(whole.slice(0, -20), none), /damaged/);
   assert.throws(() => readBackup("[]", none), /isn't a SpotScope copy/);
   assert.throws(() => readBackup('{"app":"spotscope","version":2,"scans":[],"spots":[]}', none), /newer version/);
+});
+
+test("made-up results and unusual photo types come back too", () => {
+  const simulated = scan("demo-abc", { simulated: true, triage: undefined, cropUrl: undefined, photoUrl: "data:image/heic;base64,AAAA" });
+  const out = read([JSON.parse(JSON.stringify(simulated))]);
+  assert.deepEqual([out.scans.length, out.unreadable], [1, 0]);
 });

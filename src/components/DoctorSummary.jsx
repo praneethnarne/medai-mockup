@@ -7,7 +7,7 @@ const pct = (v) => `${Math.round(v * 100)}%`;
 const when = (iso) => new Date(iso).toLocaleString(undefined, { dateStyle: "long", timeStyle: "short" });
 
 // One printed page to take to an appointment. Only appears when printing or saving as PDF.
-export default function DoctorSummary({ result, spot, earlier = [] }) {
+export default function DoctorSummary({ result, spot, earlier = [], warned = null }) {
   const noticed = SYMPTOMS.filter((s) => result.symptoms?.[s.key]).map((s) => s.label);
   const photo = result.photoUrl ?? result.cropUrl ?? result.imageUrl;
   const e = evaluation.phone;
@@ -46,6 +46,12 @@ export default function DoctorSummary({ result, spot, earlier = [] }) {
         <p>No result: the photo looked blank to the app.</p>
       ) : (
         <p>Result: {titleOf(result)}. Advice shown to the patient: {TRIAGE[careLevel(result)].label.toLowerCase()}.</p>
+      )}
+      {warned && (
+        <p className="font-bold">
+          An earlier photo of this spot ({new Date(warned.from.createdAt).toLocaleDateString(undefined, { dateStyle: "medium" })}: {titleOf(warned.from)}) led to:{" "}
+          {TRIAGE[warned.level].label.toLowerCase()}. The app keeps to that advice.
+        </p>
       )}
       {doubted(result) && <p>The app was not sure this photo shows skin, so its result is less reliable.</p>}
       {statusOf(result) !== "blank" && result.triage && (

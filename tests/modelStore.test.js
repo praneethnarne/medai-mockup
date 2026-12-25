@@ -76,3 +76,15 @@ test("an update that can't be downloaded falls back to the older matched pair", 
   };
   assert.deepEqual(await get(), ["one", "one"]);
 });
+
+test("a connection that drops halfway through an update uses the kept model, or says why not", async () => {
+  await publish("one");
+  await get();
+  await publish("two");
+  const whole = globalThis.fetch;
+  globalThis.fetch = async (url) =>
+    url.endsWith(".json") ? whole(url) : new Response(new ReadableStream({ start: (c) => c.enqueue(new Uint8Array(1)), pull: (c) => c.error(new TypeError("network error")) }));
+  assert.deepEqual(await get(), ["one", "one"]);
+  cache = new FakeCache();
+  await assert.rejects(get(), /Connect to the internet/);
+});

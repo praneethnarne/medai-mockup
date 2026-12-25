@@ -215,7 +215,7 @@ export default function Result() {
 
   return (
     <Layout>
-      <DoctorSummary result={result} spot={spot} earlier={earlier} />
+      <DoctorSummary result={result} spot={spot} earlier={earlier} warned={warned && warned.from !== result ? warned : null} />
       <div className="print:hidden">
         <div className="mb-5 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
           <Link to="/dashboard" className="font-medium text-accent-dark hover:underline">Your scans</Link>
@@ -251,8 +251,8 @@ export default function Result() {
           )}
           {doubted(result) && statusOf(result) !== "blank" && (
             <p className="rounded-xl border border-prompt/30 bg-prompt-wash px-4 py-3 text-sm">
-              <span className="font-semibold text-prompt">Check the photo.</span> The app isn't sure it shows skin. If it does, a clearer or closer
-              one may help. The app makes this mistake more often with darker skin.
+              <span className="font-semibold text-prompt">Check the photo.</span> The app isn't sure it shows skin. If it does, a clearer one
+              with skin showing all round the spot may help. The app makes this mistake more often with darker skin.
             </p>
           )}
 

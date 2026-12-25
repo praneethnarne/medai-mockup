@@ -216,6 +216,7 @@ export async function deleteSpot(id) {
 /** Adds rows from a saved copy. All of them or, if there is no room, none. */
 export async function addRows({ scans, spots }) {
   await ready;
+  if (state.keep && !wantsKeep()) await followOtherTab(); // turned off elsewhere a moment ago
   const next = { scans: newestFirst([...scans, ...state.scans]), spots: newestFirst([...spots, ...state.spots]) };
   if (state.keep) {
     await tx("readwrite", (t) => {

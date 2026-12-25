@@ -67,7 +67,11 @@ export async function getModel(url, onProgress = () => {}, cache = null) {
   }
   if (!res.ok || (res.headers.get("content-type") ?? "").includes("text/html"))
     throw new Error("The model file is missing from this site.");
-  const bytes = await readAll(res, onProgress);
+  const bytes = await readAll(res, onProgress).catch(() => null);
+  if (!bytes) {
+    if (kept) return kept; // dropped halfway: same as above
+    throw new Error(OFFLINE);
+  }
   const print = await fingerprint(bytes);
   if (print && meta.version && print !== meta.version) throw new Error(MISMATCH);
   await keep(cache, url, meta, bytes);
