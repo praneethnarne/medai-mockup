@@ -19,6 +19,7 @@ photos licensed CC BY-NC. Without them the site still opens, but it says "Simula
 screen and its results are made up. To create them, from a `medai` checkout that has the trained runs:
 
 ```bash
+# needs medai PRs 72 and 74 merged
 python backend/src/eval/export_browser.py --runs pad_ft_effb0_phoneaug ham_effb0_colab \
   --collections pad_ufes_20 ham10000 --out ../medai-mockup/public/models
 ```
@@ -59,8 +60,9 @@ npm run build
 ```
 
 After changing the model or anything in `src/lib/engine/`, repeat the browser comparison: make a
-folder with `tools/parity/reference.py`, start the dev server with `PARITY_DIR` set to it, and open
-`/tools/parity/index.html`.
+folder with `tools/parity/reference.py`, start the dev server with `PARITY_DIR` set to it, open
+`/tools/parity/index.html`, and save the JSON it shows as `tools/parity/result.json`. Then refresh the
+figures with `python src/data/build_evaluation.py ../medai` (needs medai PRs 72 and 75 merged).
 
 ## Using a model server instead
 

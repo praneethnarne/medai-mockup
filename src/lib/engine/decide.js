@@ -18,7 +18,9 @@ export function riskGroups(probs, groups) {
  * doubtSkin is a caution shown beside the result, never a refusal: the skin check wrongly doubts
  * dark skin more often than light (medai, *__skin_gate_by_tone.json).
  *
- * MIN_DETAIL is the spread of grey levels: the flattest of 800 real skin photos scores 6.9.
+ * MIN_DETAIL is the spread of grey levels: the flattest of 800 PAD-UFES-20 photos scores
+ * 6.9, and of 1,824 SCIN and Fitzpatrick17k photos 7.2 (darkest skin tones: 15.6). See medai
+ * results/eval/grey_spread_by_tone.json.
  */
 export const MIN_DETAIL = 4;
 
