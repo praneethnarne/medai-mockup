@@ -7,6 +7,8 @@ import Section from "../components/Section.jsx";
 import TriageBadge from "../components/TriageBadge.jsx";
 import { REGIONS } from "../data/bodyRegions.js";
 import { deleteSpot, renameSpot, useStore } from "../lib/store.js";
+import download from "../lib/download.js";
+import { monthAfter, reminderFile } from "../lib/reminder.js";
 import { spotCare } from "../lib/triage.js";
 
 const photoOf = (s) => s.photoUrl ?? s.cropUrl;
@@ -22,6 +24,10 @@ export default function Spot() {
   const [secondId, setSecond] = useState(null);
 
   const care = spotCare(mine);
+  // Waiting a month is only ever suggested when no photo of this spot led to "see a doctor".
+  const canWait = care?.level === "routine";
+  const next = mine[0] && monthAfter(mine[0].createdAt);
+  const due = next && next <= new Date();
 
   if (!ready) return <Layout />;
   if (!spot) {
@@ -98,9 +104,29 @@ export default function Spot() {
             </p>
           </Section>
         ) : (
-          <Section title="Take another photo in about a month" why="With two photos you can slide between them and see what has changed.">
-            <p className="text-sm text-muted">If it is growing, bleeding or changing now, don't wait for the next photo. See a doctor.</p>
+          <Section
+            title={!canWait ? "Show this spot to a doctor first" : due ? "Time for another photo" : "Take another photo in about a month"}
+            why={canWait ? "With two photos you can slide between them and see what has changed." : "Another photo can't replace that. New photos here only help you show what has changed."}
+          >
+            {canWait && <p className="text-sm text-muted">If it is growing, bleeding or changing now, don't wait for the next photo. See a doctor.</p>}
           </Section>
+        )}
+
+        {canWait && (!due || mine.length > 1) && (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-surface px-5 py-4 sm:px-6">
+            <p className="min-w-0 flex-1 basis-60 text-sm">
+              {due ? "It's been over a month since the last photo. Time for a new one." : <>Next photo: <span className="font-semibold">{next.toLocaleDateString(undefined, { day: "numeric", month: "long" })}</span></>}
+            </p>
+            {!due && (
+              <button
+                type="button"
+                onClick={() => download("spotscope-reminder.ics", "text/calendar", reminderFile(spot.id, next))}
+                className="min-h-11 rounded-lg border border-line px-4 text-sm font-medium hover:bg-ground"
+              >
+                Add to my calendar
+              </button>
+            )}
+          </div>
         )}
 
         <section>

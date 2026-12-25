@@ -1,10 +1,13 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import BodyPins from "../components/BodyPins.jsx";
 import Layout from "../components/Layout.jsx";
 import ScanCard from "../components/ScanCard.jsx";
-import { NO_ROOM, deleteEverything, setKeep, useStore } from "../lib/store.js";
+import { backupText, readBackup } from "../lib/backup.js";
+import download from "../lib/download.js";
+import { NO_ROOM, addRows, deleteEverything, setKeep, useStore } from "../lib/store.js";
 import { placesOf } from "../lib/places.js";
+import { isoDay } from "../lib/reminder.js";
 
 const day = (iso) => new Date(iso).toLocaleDateString(undefined, { dateStyle: "medium" });
 
@@ -28,6 +31,8 @@ export default function Dashboard() {
   const { scans, spots, keep, ready, saveFailed } = useStore();
   const [confirming, setConfirming] = useState(false);
   const [problem, setProblem] = useState(null);
+  const [restored, setRestored] = useState(null);
+  const fileRef = useRef(null);
   if (!ready) return <Layout wide />;
 
   async function toggleKeep(next) {
@@ -36,6 +41,28 @@ export default function Dashboard() {
       await setKeep(next);
     } catch {
       setProblem("This browser wouldn't allow it. Private windows usually block saving.");
+    }
+  }
+
+  async function restore(file) {
+    if (!file) return;
+    setProblem(null);
+    setRestored(null);
+    try {
+      const found = readBackup(await file.text(), { scans, spots });
+      if (found.scans.length || found.spots.length) {
+        await addRows(found).catch(() => {
+          throw new Error("There isn't enough room for this copy, so nothing was added. Turning on Keep my scans gives more room.");
+        });
+      }
+      const n = (count, word) => `${count} ${word}${count === 1 ? "" : "s"}`;
+      setRestored([
+        found.scans.length || found.spots.length ? `Added ${n(found.scans.length, "scan")} and ${n(found.spots.length, "spot")}.` : "Nothing new to add.",
+        found.already && `${n(found.already, "scan")} ${found.already === 1 ? "was" : "were"} already here.`,
+        found.unreadable && `${n(found.unreadable, "item")} couldn't be read.`,
+      ].filter(Boolean).join(" "));
+    } catch (e) {
+      setProblem(e.message);
     }
   }
 
@@ -86,6 +113,34 @@ export default function Dashboard() {
             </span>
           </span>
         </label>
+        <div className="mt-2 flex flex-wrap items-center gap-3">
+          {scans.length > 0 && (
+            <button
+              type="button"
+              onClick={() => download(`spotscope-${isoDay(new Date())}.json`, "application/json", backupText({ scans, spots }))}
+              className="min-h-11 rounded-lg border border-line px-4 text-sm font-medium hover:bg-surface"
+            >
+              Save a copy to a file
+            </button>
+          )}
+          <button type="button" onClick={() => fileRef.current.click()} className="min-h-11 rounded-lg border border-line px-4 text-sm font-medium hover:bg-surface">
+            Add scans from a file
+          </button>
+          <input
+            ref={fileRef}
+            type="file"
+            accept="application/json,.json"
+            className="sr-only"
+            tabIndex={-1}
+            aria-label="Saved copy of your scans"
+            onChange={(e) => {
+              restore(e.target.files?.[0]);
+              e.target.value = "";
+            }}
+          />
+        </div>
+        <p className="mt-2 max-w-xl text-sm text-muted">Use a file to move your scans to another device or browser. It holds your photos and anyone who has it can open them.</p>
+        {restored && <p role="status" className="mt-2 text-sm font-medium">{restored}</p>}
         {(problem || saveFailed) && (
           <p role="alert" className="mt-2 text-sm text-urgent">
             {problem ?? NO_ROOM}

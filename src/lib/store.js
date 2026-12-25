@@ -213,6 +213,23 @@ export async function deleteSpot(id) {
   tellTabs();
 }
 
+/** Adds rows from a saved copy. All of them or, if there is no room, none. */
+export async function addRows({ scans, spots }) {
+  await ready;
+  const next = { scans: newestFirst([...scans, ...state.scans]), spots: newestFirst([...spots, ...state.spots]) };
+  if (state.keep) {
+    await tx("readwrite", (t) => {
+      scans.forEach((s) => t.objectStore("scans").put(s));
+      spots.forEach((s) => t.objectStore("spots").put(s));
+    });
+    emit(next);
+    tellTabs();
+  } else {
+    sessionStorage.setItem(SESSION, JSON.stringify(next)); // throws when full, before anything changes
+    emit({ ...next, saveFailed: false });
+  }
+}
+
 export async function setKeep(keep) {
   await ready;
   if (keep) {
