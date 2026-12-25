@@ -1,5 +1,7 @@
 // Page-side handle on the in-browser model (engine/worker.js does the work).
 
+import { modelHere } from "./engine/available.js";
+
 export const MODELS = { phone: "pad_ft_effb0_phoneaug", dermatoscope: "ham_effb0_colab" };
 const BASE = `${import.meta.env.BASE_URL}models/`;
 
@@ -8,6 +10,8 @@ let nextId = 0;
 const waiting = new Map();
 
 function call(message, onProgress) {
+  if (typeof OffscreenCanvas === "undefined" || typeof Worker === "undefined")
+    return Promise.reject(new Error("This browser is too old to run the model. Update it, or open this page in a newer one."));
   if (!worker) {
     worker = new Worker(new URL("./engine/worker.js", import.meta.url), { type: "module" });
     worker.onmessage = ({ data }) => {
@@ -32,25 +36,13 @@ function call(message, onProgress) {
   });
 }
 
-let available;
-/**
- * Whether this copy of the site ships the model. The .json is in git and the .onnx is not, so a
- * fresh clone has one without the other: check for the model itself. A failed connection is not a
- * missing file, so offline never falls through to simulated results.
- */
-export function onDeviceAvailable() {
-  available ??= (async () => {
-    const url = `${BASE}${MODELS.phone}`;
-    const meta = await fetch(`${url}.json`).then((r) => (r.ok ? r.json() : null));
-    if (!meta?.classes || typeof OffscreenCanvas === "undefined") return false;
-    const head = await fetch(`${url}.onnx`, { method: "HEAD" }).catch(() => null);
-    if (!head) return true;
-    return head.ok && !(head.headers.get("content-type") ?? "").includes("text/html");
-  })().catch(() => {
-    available = undefined;
-    return false;
-  });
-  return available;
+let here;
+/** False only when the site has no model to run; see engine/available.js. */
+export async function onDeviceAvailable() {
+  here ??= modelHere(`${BASE}${MODELS.phone}`);
+  const answer = await here;
+  if (answer === "unknown") here = undefined; // ask again next time
+  return answer !== "no";
 }
 
 export const preloadModel = (source = "phone", onProgress) =>
