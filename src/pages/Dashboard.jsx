@@ -3,16 +3,19 @@ import { Link } from "react-router-dom";
 import BodyPins from "../components/BodyPins.jsx";
 import Layout from "../components/Layout.jsx";
 import ScanCard from "../components/ScanCard.jsx";
+import TriageBadge from "../components/TriageBadge.jsx";
 import { backupText, readBackup } from "../lib/backup.js";
 import download from "../lib/download.js";
 import { NO_ROOM, addRows, deleteEverything, setKeep, useStore } from "../lib/store.js";
 import { placesOf } from "../lib/places.js";
 import { isoDay } from "../lib/reminder.js";
+import { spotCare } from "../lib/triage.js";
 
 const day = (iso) => new Date(iso).toLocaleDateString(undefined, { dateStyle: "medium" });
 
 function SpotCard({ spot, scans }) {
   const latest = scans[0];
+  const care = spotCare(scans);
   return (
     <Link to={`/spot/${spot.id}`} className="card-hover block overflow-hidden rounded-2xl border border-line bg-surface">
       {latest ? <img src={latest.photoUrl ?? latest.cropUrl} alt="" className="aspect-[4/3] w-full object-cover" /> : <span className="block aspect-[4/3] bg-ground" />}
@@ -22,6 +25,7 @@ function SpotCard({ spot, scans }) {
           {scans.length === 1 ? "1 photo" : `${scans.length} photos`}
           {latest && `, last ${day(latest.createdAt)}`}
         </span>
+        {care && <span className="mt-2 block"><TriageBadge triage={care.level} size="sm" /></span>}
       </span>
     </Link>
   );

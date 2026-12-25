@@ -1,12 +1,13 @@
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import Layout from "../components/Layout.jsx";
+import BodyMap from "../components/BodyMap.jsx";
 import CompareSlider from "../components/CompareSlider.jsx";
 import ScanCard from "../components/ScanCard.jsx";
 import Section from "../components/Section.jsx";
 import TriageBadge from "../components/TriageBadge.jsx";
 import { REGIONS } from "../data/bodyRegions.js";
-import { deleteSpot, renameSpot, useStore } from "../lib/store.js";
+import { deleteSpot, placeSpot, renameSpot, useStore } from "../lib/store.js";
 import download from "../lib/download.js";
 import { monthAfter, reminderFile } from "../lib/reminder.js";
 import { spotCare } from "../lib/triage.js";
@@ -22,6 +23,8 @@ export default function Spot() {
   const mine = scans.filter((s) => s.spotId === id && photoOf(s)); // newest first
   const [firstId, setFirst] = useState(null);
   const [secondId, setSecond] = useState(null);
+
+  const [place, setPlace] = useState(null); // { region, point } while choosing where it is
 
   const care = spotCare(mine);
   // Waiting a month is only ever suggested when no photo of this spot led to "see a doctor".
@@ -69,7 +72,14 @@ export default function Spot() {
             onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
             className="w-full rounded-md bg-transparent text-3xl font-bold tracking-tight"
           />
-          {REGIONS[spot.region]?.label !== spot.name && <p className="text-sm text-muted">{REGIONS[spot.region]?.label ?? "Place not recorded"}</p>}
+          <p className="flex flex-wrap items-center gap-x-3 text-sm text-muted">
+            {REGIONS[spot.region]?.label !== spot.name && (REGIONS[spot.region]?.label ?? "Place not recorded")}
+            {!place && (
+              <button type="button" onClick={() => setPlace({ region: spot.region, point: spot.point })} className="min-h-11 font-medium text-accent-dark hover:underline">
+                {spot.region ? "Change the place" : "Add the place"}
+              </button>
+            )}
+          </p>
           {care && (
             <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1">
               <TriageBadge triage={care.level} size="sm" />
@@ -90,6 +100,25 @@ export default function Spot() {
       )}
 
       <div className="mt-5 flex flex-col gap-5">
+        {place && (
+          <Section title="Where is it?">
+            <BodyMap value={place.region} point={place.point} onChange={(region, point) => setPlace({ region, point })} />
+            <div className="mt-4 flex justify-center gap-3">
+              <button
+                type="button"
+                disabled={!place.region}
+                onClick={async () => {
+                  await placeSpot(spot.id, place.region, place.point ?? null);
+                  setPlace(null);
+                }}
+                className="min-h-11 rounded-lg bg-accent px-5 text-sm font-semibold text-on-accent hover:bg-accent-dark disabled:bg-routine-wash disabled:text-muted"
+              >
+                Save the place
+              </button>
+              <button type="button" onClick={() => setPlace(null)} className="min-h-11 rounded-lg border border-line px-4 text-sm font-medium hover:bg-ground">Cancel</button>
+            </div>
+          </Section>
+        )}
         {mine.length >= 2 ? (
           <Section title="Has it changed?" why="Look for a new shape, new colours, a ragged edge, or growth. Any of those means see a doctor.">
             <div className="mx-auto max-w-lg">

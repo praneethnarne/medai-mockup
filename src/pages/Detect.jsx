@@ -10,7 +10,7 @@ import SymptomPicker from "../components/SymptomPicker.jsx";
 import { getOfferedServer, runPrediction, setServerUrl } from "../lib/predict.js";
 import { preloadModel } from "../lib/onDevice.js";
 import useEngine from "../lib/useLive.js";
-import { saveScan, useStore } from "../lib/store.js";
+import { placeSpot, saveScan, useStore } from "../lib/store.js";
 
 // Phone photos from the PAD-UFES-20 test split (ISIC_2173198, ISIC_6388655, ISIC_1174207), CC BY,
 // Federal University of Espírito Santo. The model never trained on them.
@@ -113,9 +113,10 @@ export default function Detect() {
         runPrediction(file, { source, forceLowConfidence: forceLow, onProgress: setProgress }),
         new Promise((r) => setTimeout(r, 700)), // long enough to read what is happening
       ]);
-      Object.assign(result, { region, point: spot ? (spot.point ?? null) : point, symptoms, spotId: spot?.id ?? null });
+      Object.assign(result, { region, point: spot?.region ? (spot.point ?? null) : point, symptoms, spotId: spot?.id ?? null });
       if (!result.photoUrl && !result.cropUrl) result.photoUrl = await toDataUrl(file);
       await saveScan(result);
+      if (spot && !spot.region && region) await placeSpot(spot.id, region, point ?? null);
       if (here.current) navigate(`/result/${result.id}`); // otherwise it waits in Your scans
     } catch (e) {
       setBusy(false);
@@ -295,9 +296,9 @@ export default function Detect() {
             <SymptomPicker value={symptoms} onChange={setSymptoms} />
           </Card>
 
-          {spot ? (
+          {spot?.region ? (
             <Card title="Where it is">
-              <p className="text-sm text-muted">{REGIONS[spot.region]?.label ?? "Not recorded"}</p>
+              <p className="text-sm text-muted">{REGIONS[spot.region]?.label}</p>
             </Card>
           ) : (
             <Card title="Where on the body is it?" hint="Optional. Helps you find this spot again later.">

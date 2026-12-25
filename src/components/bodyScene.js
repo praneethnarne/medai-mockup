@@ -94,6 +94,15 @@ export async function createBody(canvas, { still, onLost }) {
   }
 
   const ray = new Raycaster();
+  /** The place under a tap, or the nearest one within a fingertip of it. */
+  function near(x, y) {
+    for (const r of [0, 6, 12, 18])
+      for (let i = 0; i < (r ? 8 : 1); i += 1) {
+        const found = hit(x + r * Math.cos((i * Math.PI) / 4), y + r * Math.sin((i * Math.PI) / 4));
+        if (found) return found;
+      }
+    return null;
+  }
   function hit(clientX, clientY) {
     const box = canvas.getBoundingClientRect();
     ray.setFromCamera(new Vector2(((clientX - box.left) / box.width) * 2 - 1, 1 - ((clientY - box.top) / box.height) * 2), camera);
@@ -128,6 +137,7 @@ export async function createBody(canvas, { still, onLost }) {
 
   return {
     hit,
+    near,
     /** Show saved spots: [{ id, region, point, level }]. */
     setPins(list) {
       for (const p of pins) figure.remove(p.ball);

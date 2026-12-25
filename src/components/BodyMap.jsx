@@ -13,7 +13,7 @@ const pill = "min-h-11 rounded-full px-4 text-muted hover:text-ink";
 export default function BodyMap({ value, point, onChange }) {
   const { canvasRef, scene, state } = useBody();
   const turn = useTurn(scene, (x, y) => {
-    const found = scene.current?.hit(x, y);
+    const found = scene.current?.near(x, y);
     if (found) onChange(found.region, found.point);
   });
 

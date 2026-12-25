@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { placesOf } from "../src/lib/places.js";
+import { placeName, placesOf } from "../src/lib/places.js";
 
 const scan = (id, predicted, more = {}) => ({ id, status: "answer", predicted, region: "chest", simulated: false, ...more });
 
@@ -34,4 +34,10 @@ test("simulated results say so", () => {
 test("scans with no place are left out, and a scan whose spot was deleted still shows", () => {
   const out = placesOf([scan("a", "nv", { region: null }), scan("b", "nv", { spotId: "gone" })], []);
   assert.deepEqual(out.map((p) => p.to), ["/result/b"]);
+});
+
+test("a spot takes the name of its new place, unless you named it yourself", () => {
+  assert.equal(placeName({ name: "Skin spot", region: null }, "chest"), "Chest");
+  assert.equal(placeName({ name: "Chest", region: "chest" }, "abdomen"), "Abdomen");
+  assert.equal(placeName({ name: "The itchy one", region: "chest" }, "abdomen"), "The itchy one");
 });

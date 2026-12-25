@@ -5,6 +5,7 @@
 // on "keep on this device", the same records go to IndexedDB and stay until they delete them.
 
 import { useSyncExternalStore } from "react";
+import { placeName } from "./places.js";
 
 const KEEP = "spotscope.keep";
 const SESSION = "spotscope.session";
@@ -188,6 +189,15 @@ export async function trackSpot(scan, name) {
 }
 
 export const renameSpot = (spot, name) => put("spots", { ...spot, name });
+
+/** Set or change where a spot is, on the spot and on every photo of it. */
+export async function placeSpot(id, region, point) {
+  await ready;
+  const spot = state.spots.find((s) => s.id === id);
+  if (!spot) return;
+  await put("spots", { ...spot, region, point, name: placeName(spot, region) });
+  for (const s of state.scans.filter((x) => x.spotId === id)) await updateScan(s.id, { region, point });
+}
 
 export async function deleteScan(id) {
   await ready;

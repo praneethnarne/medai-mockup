@@ -12,6 +12,7 @@ import BODY_EVAL from "../data/bodySiteEval.json";
 import { CONDITIONS, DISCLAIMER, TRIAGE } from "../data/conditions.js";
 import { EMERGENCY, GROUPS } from "../data/groups.js";
 import { NO_ROOM, deleteScan, trackSpot, updateScan, useStore } from "../lib/store.js";
+import { UNNAMED } from "../lib/places.js";
 import { careLevel, doubted, isGroupAnswer, riskOverridesType, spotCare, statusOf, titleOf, topRisk, warningSigns } from "../lib/triage.js";
 
 const lower = (s) => s[0].toLowerCase() + s.slice(1);
@@ -209,7 +210,7 @@ export default function Result() {
   const warned = spotCare([result, ...earlier]);
 
   async function track() {
-    const spotId = await trackSpot(result, REGIONS[result.region]?.label ?? "Skin spot");
+    const spotId = await trackSpot(result, REGIONS[result.region]?.label ?? UNNAMED);
     navigate(`/spot/${spotId}`);
   }
 

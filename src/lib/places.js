@@ -20,3 +20,9 @@ export function placesOf(scans, spots) {
     .map((s) => ({ id: s.id, to: `/result/${s.id}`, name: titleOf(s), region: s.region, point: s.point, level: careLevel(s), simulated: s.simulated !== false }));
   return [...tracked, ...single].sort((a, b) => ORDER[a.level] - ORDER[b.level]);
 }
+
+export const UNNAMED = "Skin spot";
+
+/** A spot still called after its old place takes the new one's name. A name you typed stays. */
+export const placeName = (spot, region) =>
+  [UNNAMED, REGIONS[spot.region]?.label].includes(spot.name) ? (REGIONS[region]?.label ?? UNNAMED) : spot.name;
