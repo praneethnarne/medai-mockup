@@ -1,8 +1,9 @@
 import { photoQuality } from "./engine/image.js";
 
 // The spot covers a median 27% of the PAD-UFES-20 test photos (medai results/eval/
-// seg_effb0__pad_ufes_20_test__mask_stats.json): a circle 58% as wide as the picture. Closer is
-// worse: keeping only the middle 40% of a photo drops accuracy from 84% to 68% (validation photos).
+// seg_effb0__pad_ufes_20_test__mask_stats.json): a circle 58% as wide as the picture. Too close is
+// worse than too far: the middle 40% of a photo gives 68% accuracy, the whole photo 84%, and a view
+// 1.3 times wider 83% (validation photos, medai PR 81).
 export const CIRCLE = 0.58;
 
 const HINTS = {
@@ -15,7 +16,7 @@ const HINTS = {
 export function frameHint(rgba, width, height) {
   const { issues } = photoQuality(rgba, width, height);
   const first = ["dark", "bright", "blurry"].find((k) => issues.includes(k)); // light first: it causes blur
-  return first ? { ok: false, text: HINTS[first] } : { ok: true, text: "Good. Keep the spot inside the circle." };
+  return first ? { ok: false, text: HINTS[first] } : { ok: true, text: "Light and focus look fine. Fit the spot inside the circle." };
 }
 
 /** The centred square of a width x height picture. */
