@@ -5,53 +5,20 @@ import * as ort from "onnxruntime-web/wasm";
 import wasmUrl from "onnxruntime-web/ort-wasm-simd-threaded.wasm?url";
 import { decide } from "./decide.js";
 import { greyDetail, heatPixels, photoQuality, resizeAndCrop, toTensor } from "./image.js";
+import { CACHE, getModel } from "./modelStore.js";
 
 ort.env.wasm.wasmPaths = { wasm: wasmUrl };
 ort.env.wasm.numThreads = 1; // more needs special server headers; one is fast enough here
 
-const CACHE = "spotscope-models-v1";
 const MAX_SIDE = 4096; // beyond this phones run out of canvas memory
 const KEEP_SIDE = 720; // the copy kept with the result, for comparing photos later
-const OFFLINE = "This model isn't on your device yet. Connect to the internet once to download it.";
 const sessions = new Map();
-
-async function download(url, onProgress) {
-  const cache = await caches.open(CACHE).catch(() => null);
-  const hit = await cache?.match(url);
-  if (hit) return hit.arrayBuffer();
-  const res = await fetch(url).catch(() => {
-    throw new Error(OFFLINE);
-  });
-  if (!res.ok || (res.headers.get("content-type") ?? "").includes("text/html"))
-    throw new Error("The model file is missing from this site.");
-  const total = Number(res.headers.get("content-length")) || 0;
-  const reader = res.body.getReader();
-  const parts = [];
-  let got = 0;
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    parts.push(value);
-    got += value.length;
-    if (total) onProgress(Math.min(1, got / total));
-  }
-  const blob = new Blob(parts);
-  if (cache) {
-    // Drop older versions of the same model before keeping this one.
-    const path = new URL(url).pathname;
-    for (const old of await cache.keys()) if (new URL(old.url).pathname === path) await cache.delete(old);
-    await cache.put(url, new Response(blob)).catch(() => {}); // no room: it still works, just downloads again
-  }
-  return blob.arrayBuffer();
-}
 
 function load(name, base, onProgress) {
   if (!sessions.has(name)) {
     const job = (async () => {
-      const meta = await fetch(`${base}${name}.json`).then((r) => r.json()).catch(() => {
-        throw new Error(OFFLINE);
-      });
-      const bytes = await download(`${base}${name}.onnx?v=${meta.version ?? "1"}`, onProgress);
+      const cache = await globalThis.caches?.open(CACHE).catch(() => null);
+      const { meta, bytes } = await getModel(`${base}${name}`, onProgress, cache);
       const session = await ort.InferenceSession.create(bytes, { executionProviders: ["wasm"] });
       return { meta, session };
     })();

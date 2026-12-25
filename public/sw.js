@@ -23,6 +23,9 @@ self.addEventListener("fetch", (e) => {
   if (e.request.mode === "navigate") {
     // Newest page when online, the kept one when not.
     e.respondWith(fetch(e.request).catch(() => caches.match("/")));
+  } else if (url.pathname.startsWith("/models/")) {
+    // Never serve a kept model description while online: it could describe an older model file.
+    if (FILES.includes(url.pathname)) e.respondWith(fetch(e.request).catch(() => caches.match(url.pathname)));
   } else if (FILES.includes(url.pathname)) {
     e.respondWith(caches.match(url.pathname).then((hit) => hit ?? fetch(e.request)));
   }
