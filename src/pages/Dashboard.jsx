@@ -1,8 +1,10 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
+import BodyPins from "../components/BodyPins.jsx";
 import Layout from "../components/Layout.jsx";
 import ScanCard from "../components/ScanCard.jsx";
 import { NO_ROOM, deleteEverything, setKeep, useStore } from "../lib/store.js";
+import { placesOf } from "../lib/places.js";
 
 const day = (iso) => new Date(iso).toLocaleDateString(undefined, { dateStyle: "medium" });
 
@@ -51,6 +53,7 @@ export default function Dashboard() {
         </div>
       ) : (
         <>
+          {placesOf(scans, spots).length > 0 && <BodyPins scans={scans} spots={spots} />}
           {spots.length > 0 && (
             <section className="mt-6">
               <h2 className="text-lg font-semibold">Spots you're tracking</h2>

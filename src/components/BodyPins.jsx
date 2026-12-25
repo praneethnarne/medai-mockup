@@ -1,0 +1,51 @@
+import { useEffect, useMemo } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import TriageBadge from "./TriageBadge.jsx";
+import { REGIONS } from "../data/bodyRegions.js";
+import { placesOf } from "../lib/places.js";
+import useBody, { useTurn } from "../lib/useBody.js";
+
+/** Saved spots on the 3D body, with the same spots as a list of links beside it. */
+export default function BodyPins({ scans, spots }) {
+  const places = useMemo(() => placesOf(scans, spots), [scans, spots]);
+  const { canvasRef, scene, state } = useBody();
+  const navigate = useNavigate();
+  const turn = useTurn(scene, (x, y) => {
+    const id = scene.current?.pinAt(x, y);
+    if (id) navigate(places.find((p) => p.id === id).to);
+  });
+
+  useEffect(() => {
+    if (state !== "ready") return;
+    scene.current?.setPins(places);
+    if (places.length) scene.current?.pointOut(places[0].id, true); // the most serious one, facing you
+  }, [scene, state, places]);
+
+  return (
+    <section className="mt-6 grid items-center gap-x-8 gap-y-2 rounded-2xl border border-line bg-surface p-4 sm:p-6 md:grid-cols-[1fr_1.2fr]">
+      {state !== "flat" && <canvas ref={canvasRef} aria-hidden="true" className="h-80 w-full cursor-grab touch-pan-y select-none sm:h-96" {...turn} />}
+      <div className="min-w-0 self-start md:pt-4">
+        <h2 className="text-lg font-semibold">Where your spots are</h2>
+        {state !== "flat" && <p className="mt-1 text-sm text-muted">Drag the figure to turn it. Tap a pin to open it.</p>}
+        <ul className="mt-3 max-h-72 divide-y divide-line overflow-y-auto">
+          {places.map((p) => (
+            <li key={p.id}>
+              <Link
+                to={p.to}
+                onMouseEnter={() => scene.current?.pointOut(p.id)}
+                onFocus={() => scene.current?.pointOut(p.id)}
+                className="flex min-h-14 flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-lg px-2 py-2 hover:bg-ground"
+              >
+                <span className="min-w-0">
+                  <span className="block truncate font-medium">{p.name}</span>
+                  <span className="block text-xs text-muted">{REGIONS[p.region].label}</span>
+                </span>
+                <TriageBadge triage={p.level} size="sm" />
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  );
+}

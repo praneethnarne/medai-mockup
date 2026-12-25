@@ -6,11 +6,13 @@ import {
 import bodyUrl from "../assets/body.bin?url";
 import { REGIONS } from "../data/bodyRegions.js";
 import { unpack } from "../lib/bodyFile.js";
-import { middleOf, regionAt } from "../lib/bodyShape.js";
+import { middleOf, outward, regionAt } from "../lib/bodyShape.js";
 
 const PLAIN = new Color("#8390a1");
 const OVER = new Color("#6fb5ad");
 const CHOSEN = new Color("#2dd4bf");
+// Care levels as pins. Pale rather than grey for "keep an eye on it", so it shows on the figure.
+const PIN = { urgent: "#f97066", prompt: "#fdb022", routine: "#f4f7fa" };
 const MIDDLE = 0.875; // half the figure's height
 
 export async function createBody(canvas, { still, onLost }) {
@@ -41,6 +43,9 @@ export async function createBody(canvas, { still, onLost }) {
   dot.visible = false;
   figure.add(dot);
   scene.add(turner);
+
+  const pinPaint = Object.fromEntries(Object.entries(PIN).map(([k, c]) => [k, new MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 0.45, roughness: 0.4 })]));
+  let pins = []; // { id, ball, out }
 
   let chosen = null;
   let over = null;
@@ -74,9 +79,18 @@ export async function createBody(canvas, { still, onLost }) {
   function ask() {
     if (!raf) raf = requestAnimationFrame(frame);
   }
-  function turnTo(angle) {
+  function turnTo(angle, atOnce) {
+    if (atOnce) yaw = angle;
     goal = yaw + Math.atan2(Math.sin(angle - yaw), Math.cos(angle - yaw)); // the short way round
     ask();
+  }
+
+  /** Turn so that a point on the skin faces the viewer. */
+  function turnToPoint(at, atOnce) {
+    const [x, , z] = outward(at);
+    const angle = Math.atan2(x, z);
+    const base = Math.abs(angle) > Math.PI / 2 ? Math.sign(angle) * Math.PI : 0;
+    turnTo(-(base + Math.min(0.45, Math.max(-0.45, angle - base))), atOnce); // never side-on: hard to read
   }
 
   const ray = new Raycaster();
@@ -114,6 +128,45 @@ export async function createBody(canvas, { still, onLost }) {
 
   return {
     hit,
+    /** Show saved spots: [{ id, region, point, level }]. */
+    setPins(list) {
+      for (const p of pins) figure.remove(p.ball);
+      const used = {};
+      pins = list.flatMap(({ id, region, point, level }) => {
+        let at = point ?? middleOf(mesh, region);
+        if (!at) return [];
+        if (!point) {
+          // Same place, chosen by name: stack them so none is hidden.
+          used[region] = (used[region] ?? 0) + 1;
+          at = [at[0], at[1] - (used[region] - 1) * 0.045, at[2]];
+        }
+        const ball = new Mesh(dotShape, pinPaint[level] ?? pinPaint.routine);
+        ball.position.set(...at);
+        figure.add(ball);
+        return [{ id, ball, at }];
+      });
+      ask();
+    },
+    /** The pin nearest a tap, within a finger's width, on the side facing us. */
+    pinAt(clientX, clientY) {
+      const box = canvas.getBoundingClientRect();
+      turner.updateMatrixWorld();
+      let best = null;
+      let least = 24;
+      for (const { id, ball, at } of pins) {
+        if (new Vector3(...outward(at)).transformDirection(turner.matrixWorld).z < -0.1) continue;
+        const v = ball.getWorldPosition(new Vector3()).project(camera);
+        const d = Math.hypot(box.left + ((v.x + 1) / 2) * box.width - clientX, box.top + ((1 - v.y) / 2) * box.height - clientY);
+        if (d < least) [best, least] = [id, d];
+      }
+      return best;
+    },
+    pointOut(id, atOnce) {
+      for (const p of pins) p.ball.scale.setScalar(p.id === id ? 1.7 : 1);
+      const p = pins.find((x) => x.id === id);
+      if (p) turnToPoint(p.at, atOnce);
+      ask();
+    },
     hover(region) {
       if (region === over) return;
       over = region;
@@ -141,13 +194,13 @@ export async function createBody(canvas, { still, onLost }) {
     /** Turn so a place chosen by name can be seen. */
     show(region) {
       const at = middleOf(mesh, region);
-      if (at) turnTo(REGIONS[region].site === "Trunk" || Math.abs(at[0]) < 0.05 ? (at[2] < 0 ? Math.PI : 0) : (region.startsWith("back_") ? Math.PI + Math.sign(at[0]) * 0.4 : -Math.sign(at[0]) * 0.4));
+      if (at) turnToPoint(at);
     },
     dispose() {
       cancelAnimationFrame(raf);
       sizes.disconnect();
       canvas.removeEventListener("webglcontextlost", lost);
-      for (const thing of [geometry, material, dotShape, dotPaint]) thing.dispose();
+      for (const thing of [geometry, material, dotShape, dotPaint, ...Object.values(pinPaint)]) thing.dispose();
       renderer.dispose();
       renderer.forceContextLoss();
     },
