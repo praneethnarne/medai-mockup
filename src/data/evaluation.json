@@ -124,6 +124,12 @@
     "n": 600,
     "answered": 0.742
   },
+  "skinCheck": {
+    "skinAccepted": 0.9931,
+    "nSkin": 1160,
+    "texturesRejected": 0.9484,
+    "nTextures": 1920
+  },
   "browser": [
     {
       "run": "pad_ft_effb0_phoneaug",
@@ -134,7 +140,12 @@
       "max_abs_gradcam_diff": 0.01724100112915039,
       "max_rel_ood_diff": 0.0034326882761941168,
       "same_top_type": 64,
-      "same_familiarity_verdict": 64
+      "same_familiarity_verdict": 64,
+      "skin_gate": {
+        "photos": 20,
+        "max_abs_score_diff": 0.07159169952392563,
+        "same_verdict": 20
+      }
     },
     {
       "run": "ham_effb0_colab",
@@ -145,7 +156,23 @@
       "max_abs_gradcam_diff": 0.03208714723587036,
       "max_rel_ood_diff": 0.00951476384709497,
       "same_top_type": 64,
-      "same_familiarity_verdict": 64
+      "same_familiarity_verdict": 64,
+      "skin_gate": null
     }
-  ]
+  ],
+  "browserCheck": {
+    "what": "Browser vs Python, from tools/parity in the desktop app's browser, 26 December 2026",
+    "photos": 453,
+    "sameTopType": 453,
+    "maxProbDiff": 0.01414,
+    "verdictsChangedBySkinCheck": 4,
+    "kinds": {
+      "phone test photo": 333,
+      "dermatoscope test photo": 100,
+      "sideways": 5,
+      "12mp": 5,
+      "png": 5,
+      "wide": 5
+    }
+  }
 }

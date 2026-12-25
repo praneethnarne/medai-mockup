@@ -9,6 +9,7 @@ load = lambda n: json.loads((ev / n).read_text())  # noqa: E731
 run = "pad_ft_effb0_phoneaug"
 t, c = load(f"{run}__pad_ufes_20_test__triage.json"), load(f"{run}__pad_ufes_20_calibration.json")
 f, x, b = load(f"{run}__fitzpatrick17k.json"), load(f"{run}__nonlesion_catch.json"), load("browser_export.json")
+g = load(f"{run}__skin_gate.json")
 folds = [load(f"pad_cv_effb0_f{k}__pad_cv_f{k}_test__triage.json") for k in range(5)]
 out = {
     "source": "medai results/eval, copied by src/data/build_evaluation.py",
@@ -28,7 +29,10 @@ out = {
     "skinTone": [{"group": g, "nMalignant": v["n_malignant"], "malignantRecall": v["malignant_recall"]}
                  for g, v in f["by_group"].items()],
     "textures": {"n": x["dtd_textures"]["n"], "answered": x["dtd_textures"]["answered"]},
+    "skinCheck": {"skinAccepted": g["test"]["skin_accepted"], "nSkin": g["n"]["skin_test"],
+                  "texturesRejected": g["test"]["held_out_textures_rejected"], "nTextures": g["n"]["textures_test"]},
     "browser": b["runs"],
+    "browserCheck": json.loads((pathlib.Path(__file__).parents[2] / "tools/parity/result.json").read_text()),
 }
 dest = pathlib.Path(__file__).with_name("evaluation.json")
 dest.write_text(json.dumps(out, indent=2) + "\n")

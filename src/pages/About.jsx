@@ -96,7 +96,7 @@ export default function About() {
         <Section title="What it can't do">
           <ul className="flex max-w-2xl list-disc flex-col gap-2 ps-5 text-muted">
             <li>Judge anything but single skin spots. Rashes, wounds, bites and infections are outside what it knows.</li>
-            <li>Reliably spot a photo that isn't skin. Shown {e.textures.n} pictures of plain textures, it still gave an answer for {pct(e.textures.answered)} of them.</li>
+            <li>Always spot a photo that isn't skin. It caught {pct(e.skinCheck.texturesRejected)} of {e.skinCheck.nTextures.toLocaleString()} texture pictures it had never seen, but everyday objects and scenes are less tested and some get through.</li>
             <li>Tell whether a spot has changed. Comparing photos over time is up to you and your doctor.</li>
             <li>Diagnose. Only a doctor can, often with a biopsy.</li>
           </ul>
@@ -111,10 +111,17 @@ export default function About() {
               ["Cancer recall", `${pct(p.malignantRecall)} (95% interval ${range(p.malignantRecallCi)})`],
               ["Cancer precision", pct(p.malignantPrecision)],
               [`5-fold check, ${e.crossValidation.n.toLocaleString()} photos`, `Accuracy ${pct(mean(e.crossValidation.accuracy))}, cancer recall ${pct(mean(e.crossValidation.malignantRecall))}`],
-              ["In your browser", `${e.browser[0].mb.toFixed(1)} MB download, same answer as the original on all 453 photos checked`],
+              ["In your browser", `${e.browser[0].mb.toFixed(1)} MB download, same lesion type as the original on ${e.browserCheck.sameTopType} of ${e.browserCheck.photos} photos`],
               ["Heatmap", "Grad-CAM on the last convolutional layer"],
             ].map(([k, v]) => <div key={k}><dt className="text-muted">{k}</dt><dd className="mt-0.5">{v}</dd></div>)}
           </dl>
+        </Section>
+
+        <Section title="Where the photos came from">
+          <p className="max-w-2xl text-sm text-muted">
+            Phone photos, including the examples on this site: PAD-UFES-20, Federal University of Espírito Santo (CC BY). Dermatoscope
+            photos: HAM10000 (CC BY-NC). The example photos were resized, and the front page adds the model's heatmap.
+          </p>
         </Section>
       </div>
 

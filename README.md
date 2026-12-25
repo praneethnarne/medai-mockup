@@ -1,72 +1,76 @@
-# MEdAI — interface mockup
+# SpotScope: the website
 
-**Connect it to the MEdAI model server and every result comes from the trained model.
-With no server connected it falls back to simulated results, and every screen says so
-("DEMO DATA" versus "LIVE MODEL").** It exists to show what the MEdAI
-system will look like and how it will behave. The real system is built separately.
+Photograph a skin spot and see what it most likely is, why the model thinks so, and what to do
+next. The trained model runs **on the visitor's own device**, so the photo is never uploaded.
 
-MEdAI is a final-year project at MLR Institute of Technology: explainable AI for
-dermatological screening. It classifies a dermatoscopic image into one of the seven
-HAM10000 lesion categories, shows which regions drove the prediction, and turns the
-result into practical next steps.
+Final-year project at MLR Institute of Technology. A first check, not a diagnosis.
 
-## What this demonstrates
-
-| | |
-|---|---|
-| **Explainable prediction** | Grad-CAM panel with an opacity slider, so you can see whether the model looked at the lesion or at something irrelevant. The overlay here is an illustrative placeholder — the real heatmap needs the trained model. |
-| **Honest uncertainty** | Below 60% confidence the result leads with "not reliable enough to act on" rather than presenting a label. Toggle it on the scan page to see this path. |
-| **Care guidance** | The feature that distinguishes MEdAI from the systems it builds on: a triage tier, steps for the wait, and the specific changes that mean you should be seen sooner. |
-
-## Connecting the real model
-
-1. Start the model server from the `praneethnarne/medai` repo, either on this computer:
-
-   ```bash
-   python backend/src/demo/app.py --run pad_ft_effb0_phoneaug
-   ```
-
-   or in the Colab notebook (add `--share`), which prints a `https://….gradio.live` link.
-2. Run this interface (below), open **New scan**, paste the server address
-   (`http://127.0.0.1:7860` or the gradio.live link) into **Model server**, and press
-   **Connect**. The badge turns to **CONNECTED — real model**.
-
-The address can also be given as `?api=<address>` on any page. It is remembered in
-this browser only. The interface calls the server's `/predict_json` endpoint; see
-`src/lib/predict.js`.
-
-## Running it
+## Run it
 
 ```bash
 npm install
-npm run dev
+npm run dev        # http://localhost:5180
 ```
 
-Then open http://localhost:5180.
+### Get the model files
 
-## Flow
+The two `.onnx` files (11 MB each) are **not in git**, because their weights come partly from
+photos licensed CC BY-NC. Without them the site still opens, but it says "Simulation" on every
+screen and its results are made up. To create them, from a `medai` checkout that has the trained runs:
 
-`/` landing → `/signin` → `/dashboard` history → `/detect` upload → `/result/:id`
+```bash
+python backend/src/eval/export_browser.py --runs pad_ft_effb0_phoneaug ham_effb0_colab \
+  --collections pad_ufes_20 ham10000 --out ../medai-mockup/public/models
+```
 
-Sign-in and sign-up are non-functional placeholders: no credentials are validated or
-stored, and the forms simply continue.
+## What it does
 
-## Where the seam is
+- **Answers, or says it can't.** No answer when the score is too low, the photo is unlike anything
+  in training, or it isn't skin. "Not skin" can be overruled by the person.
+- **Shows why.** A Grad-CAM heatmap for the actual prediction.
+- **Says what to do.** When the likeliest type, the risk group and the reported symptoms disagree,
+  the most cautious one sets the advice (`src/lib/triage.js`).
+- **Follows a spot over time**, with a slider between two photos.
+- **Prints a one-page summary** for a doctor.
+- **Works offline** after the first visit (production build only).
+- **Shows its own test results**, weak spots included, on `/about`.
 
-`src/lib/predict.js` decides: with a server configured it calls the trained model;
-without one it uses `src/lib/mockPredict.js`, the only file that fabricates anything.
+Scans are deleted when the tab closes unless "Keep my scans on this device" is on.
 
-Care guidance content lives in `src/data/conditions.js`, one entry per class, written
-under deliberate constraints: no drug names, no dosages, no prescriptive treatment, and
-for malignant or pre-cancerous categories the referral leads while self-care is framed
-only as what to do while waiting for an appointment.
+## Where things are
 
-## Not in this mockup
+| | |
+|---|---|
+| `src/lib/engine/` | The model, photo preparation and answer rules, run in a Web Worker |
+| `src/lib/triage.js` | The safety rules. Tested in `tests/` |
+| `src/lib/store.js` | Scans and tracked spots |
+| `src/lib/predict.js` | Chooses the source: a connected server, this device, or the simulation |
+| `src/lib/mockPredict.js` | The only file that makes results up |
+| `src/data/conditions.js` | Care advice. No drug names or doses, enforced by a test |
+| `src/data/evaluation.json` | Figures shown on the site, copied from `medai` by `build_evaluation.py` |
+| `tools/parity/` | Compares the browser with Python, photo by photo |
 
-Model training, real inference, real Grad-CAM, authentication, persistence, the
-architecture comparison. Those belong to the main project repository.
+## Check it
 
----
+```bash
+npm test
+npm run build
+```
 
-MEdAI is a screening aid, not a diagnosis. Only a qualified clinician can diagnose a
-skin condition.
+After changing the model or anything in `src/lib/engine/`, repeat the browser comparison: make a
+folder with `tools/parity/reference.py`, start the dev server with `PARITY_DIR` set to it, and open
+`/tools/parity/index.html`.
+
+## Using a model server instead
+
+Start `python backend/src/demo/app.py --run pad_ft_effb0_phoneaug` in `medai`, then paste its address
+under "Model server" on the scan page. Photos are then sent to that server. A link with `?api=<address>`
+asks first.
+
+## Known limits
+
+- Sign-in and sign-up are placeholders and nothing links to them. There are no accounts.
+- It flags fewer cancers on darker skin, and it can't judge whether a spot has changed.
+- Some pictures that aren't skin still get an answer.
+
+Photos: PAD-UFES-20, Federal University of Espírito Santo (CC BY); HAM10000 (CC BY-NC).

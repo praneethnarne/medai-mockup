@@ -1,0 +1,15 @@
+{
+  "what": "Browser vs Python, from tools/parity in the desktop app's browser, 26 December 2026",
+  "photos": 453,
+  "sameTopType": 453,
+  "maxProbDiff": 0.01414,
+  "verdictsChangedBySkinCheck": 4,
+  "kinds": {
+    "phone test photo": 333,
+    "dermatoscope test photo": 100,
+    "sideways": 5,
+    "12mp": 5,
+    "png": 5,
+    "wide": 5
+  }
+}
