@@ -264,7 +264,7 @@ export default function Result() {
           )}
 
           {statusOf(result) !== "blank" && (result.heatUrl || result.focus) && (
-            <GradcamPanel imageUrl={result.photoUrl ?? result.imageUrl} focus={result.focus} cropUrl={result.cropUrl} heatUrl={result.heatUrl} />
+            <GradcamPanel photoUrl={result.photoUrl} imageUrl={result.photoUrl ?? result.imageUrl} focus={result.focus} cropUrl={result.cropUrl} heatUrl={result.heatUrl} />
           )}
 
           {!group && nTypes > 1 && !NO_SCORES.includes(statusOf(result)) && (

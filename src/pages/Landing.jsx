@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import Logo from "../components/Logo.jsx";
-import CompareSlider from "../components/CompareSlider.jsx";
+import Relief from "../components/Relief.jsx";
 import FooterNote from "../components/FooterNote.jsx";
 import DemoBadge from "../components/DemoBadge.jsx";
 import { CONDITIONS, TRIAGE } from "../data/conditions.js";
@@ -72,7 +72,7 @@ export default function Landing() {
       </header>
 
       <main className="flex-1">
-        <section className="landing-hero mx-auto grid w-full max-w-5xl items-center gap-12 px-4 pb-16 pt-14 sm:px-6 sm:pt-20 md:grid-cols-[1.15fr_1fr]">
+        <section className="landing-hero mx-auto grid w-full max-w-6xl items-center gap-10 px-4 pb-16 pt-12 sm:px-6 sm:pt-16 md:grid-cols-[1fr_1.1fr]">
           <div>
             <p className="bg-gradient-to-r from-accent-dark to-sky-400 bg-clip-text text-4xl font-extrabold tracking-tight text-transparent sm:text-6xl">SpotScope</p>
             <h1 className="mt-4 text-3xl font-extrabold leading-[1.1] text-ink sm:text-5xl">
@@ -94,27 +94,16 @@ export default function Landing() {
             </div>
           </div>
 
-          <figure className="mx-auto w-full max-w-md">
-            <div className="overflow-hidden rounded-3xl border border-line bg-surface p-3">
-              <CompareSlider
-                before="/samples/hero_photo.jpg"
-                after="/samples/hero_heat.jpg"
-                beforeLabel="The photo"
-                afterLabel="What it looked at"
-                beforeAlt="Phone photo of a dark, uneven spot on skin"
-                afterAlt="The same photo with a heatmap, red over the spot"
-                sliderLabel="Slide between the photo and the heatmap"
-              />
-              <div className="px-2 pb-2 pt-4">
-                <p className="text-sm text-muted">Looks most like</p>
-                <p className="text-2xl font-bold">{CONDITIONS[example.predicted].name}</p>
-                <p className="mt-2 text-sm">
-                  <span className="font-semibold text-urgent">{TRIAGE[CONDITIONS[example.predicted].triage].label}</span>
-                  <span className="text-muted">, score for cancer {Math.round(example.triage.malignant * 100)}%</span>
-                </p>
-              </div>
-            </div>
-            <figcaption className="mt-3 text-center text-xs text-muted">A real result on a photo the model had never seen.</figcaption>
+          <figure className="mx-auto w-full max-w-lg">
+            <Relief photo="/samples/hero_photo.jpg" heat="/samples/hero_heat.png" alt="Phone photo of a dark, uneven spot on skin, raised where the model looked." />
+            <figcaption className="mt-5 border-t border-line pt-5">
+              <p className="text-sm text-muted">A real result, on a photo the model had never seen</p>
+              <p className="mt-1 text-2xl font-bold">{CONDITIONS[example.predicted].name}</p>
+              <p className="mt-1 text-sm">
+                <span className="font-semibold text-urgent">{TRIAGE[CONDITIONS[example.predicted].triage].label}</span>
+                <span className="text-muted">, score for cancer {Math.round(example.triage.malignant * 100)}%</span>
+              </p>
+            </figcaption>
           </figure>
         </section>
 

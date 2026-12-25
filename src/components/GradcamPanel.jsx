@@ -1,4 +1,5 @@
 import { useId, useState } from "react";
+import Relief from "./Relief.jsx";
 import Section from "./Section.jsx";
 
 // Without a live server the overlay is an ILLUSTRATIVE radial gradient at the
@@ -16,11 +17,12 @@ function heatmapGradient({ x, y, spread }) {
   ].join(" ");
 }
 
-export default function GradcamPanel({ imageUrl, focus, cropUrl, heatUrl, step }) {
+export default function GradcamPanel({ imageUrl, photoUrl, focus, cropUrl, heatUrl, step }) {
   const real = Boolean(heatUrl);
   const base = real ? cropUrl : imageUrl;
   const [opacity, setOpacity] = useState(0.65);
   const sliderId = useId();
+  const [flat, setFlat] = useState(false);
 
   return (
     <Section
@@ -28,6 +30,21 @@ export default function GradcamPanel({ imageUrl, focus, cropUrl, heatUrl, step }
       title="Why it gave this answer"
       why="Red shows what the model looked at. Red on the spot means it looked at the right thing."
     >
+      {real && (
+        <div className="mb-4 inline-flex rounded-lg border border-line p-0.5 text-sm" role="group" aria-label="View">
+          {[["3D", false], ["Side by side", true]].map(([name, v]) => (
+            <button key={name} type="button" aria-pressed={flat === v} onClick={() => setFlat(v)} className={`min-h-11 rounded-md px-4 font-medium ${flat === v ? "bg-accent-wash text-accent-dark" : "text-muted hover:text-ink"}`}>
+              {name}
+            </button>
+          ))}
+        </div>
+      )}
+      {real && !flat ? (
+        <div className="mx-auto max-w-lg">
+          <Relief photo={cropUrl} whole={photoUrl} heat={heatUrl} alt="Your photo, raised where the model looked." />
+        </div>
+      ) : (
+      <>
       <div className="grid grid-cols-2 gap-3 sm:gap-4">
         <figure className="m-0">
           <div className="aspect-square overflow-hidden rounded-xl bg-ground">
@@ -75,6 +92,8 @@ export default function GradcamPanel({ imageUrl, focus, cropUrl, heatUrl, step }
           className="h-11 min-w-0 flex-1 accent-[#2dd4bf]"
         />
       </div>
+      </>
+      )}
     </Section>
   );
 }
