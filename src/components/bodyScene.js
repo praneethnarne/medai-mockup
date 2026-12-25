@@ -6,7 +6,7 @@ import {
 import bodyUrl from "../assets/body.bin?url";
 import { REGIONS } from "../data/bodyRegions.js";
 import { unpack } from "../lib/bodyFile.js";
-import { middleOf, outward, regionAt } from "../lib/bodyShape.js";
+import { middleOf, ontoSkin, outward, regionAt } from "../lib/bodyShape.js";
 
 const PLAIN = new Color("#8390a1");
 const OVER = new Color("#6fb5ad");
@@ -136,9 +136,11 @@ export async function createBody(canvas, { still, onLost }) {
         let at = point ?? middleOf(mesh, region);
         if (!at) return [];
         if (!point) {
-          // Same place, chosen by name: stack them so none is hidden.
-          used[region] = (used[region] ?? 0) + 1;
-          at = [at[0], at[1] - (used[region] - 1) * 0.045, at[2]];
+          // Same area, chosen by name: spread them out so none is hidden.
+          const i = used[region] ?? 0;
+          used[region] = i + 1;
+          const r = Math.min(0.06, 0.03 * Math.sqrt(i));
+          at = ontoSkin([at[0] + r * Math.cos(i * 2.4), at[1] + r * Math.sin(i * 2.4), at[2]]);
         }
         const ball = new Mesh(dotShape, pinPaint[level] ?? pinPaint.routine);
         ball.position.set(...at);

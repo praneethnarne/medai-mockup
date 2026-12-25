@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { readFileSync } from "node:fs";
 import { REGIONS } from "../src/data/bodyRegions.js";
 import { pack, unpack } from "../src/lib/bodyFile.js";
-import { bodyMesh, distance, middleOf, regionAt } from "../src/lib/bodyShape.js";
+import { bodyMesh, distance, middleOf, ontoSkin, regionAt } from "../src/lib/bodyShape.js";
 
 const ids = Object.keys(REGIONS);
 const file = readFileSync(new URL("../src/assets/body.bin", import.meta.url));
@@ -44,6 +44,15 @@ test("the surface is closed and faces outward", () => {
   for (const [e, n] of edges) if (edges.get(e.split(",").reverse().join(",")) !== n) open += 1;
   assert.equal(open, 0);
   assert.ok(volume > 0.03 && volume < 0.12, `volume ${volume}`);
+});
+
+test("a nudged pin lands back on the skin", () => {
+  for (const id of ids) {
+    const [x, y, z] = middleOf(mesh, id);
+    const p = ontoSkin([x + 0.04, y + 0.04, z]);
+    assert.ok(Math.abs(distance(p)) < 0.002, `${id} ${distance(p)}`);
+    assert.ok(Math.hypot(p[0] - x, p[1] - y, p[2] - z) < 0.12, id);
+  }
 });
 
 test("points sit on the skin", () => {

@@ -78,6 +78,21 @@ export function careLevel(result) {
   return warningSigns(result.symptoms).length ? worse(level, "prompt") : level;
 }
 
+/**
+ * Advice for a spot photographed more than once (scans newest first). A milder answer to a newer
+ * photo never cancels an earlier warning: the model can't tell whether a spot has improved.
+ * An earlier photo it couldn't judge is different: a better photo settles that.
+ * @returns {{ level: "routine" | "prompt" | "urgent", from: object } | null} from: the scan that decided
+ */
+export function spotCare(scans) {
+  const usable = scans.filter((s) => statusOf(s) !== "blank");
+  if (!usable.length) return null;
+  return usable.slice(1).filter((s) => statusOf(s) === "answer").reduce(
+    (best, s) => (worse(best.level, careLevel(s)) === best.level ? best : { level: careLevel(s), from: s }),
+    { level: careLevel(usable[0]), from: usable[0] },
+  );
+}
+
 /** Short name for lists and headings. */
 export function titleOf(result) {
   const status = statusOf(result);

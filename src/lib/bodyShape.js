@@ -79,6 +79,16 @@ export function outward(p, e = 0.002) {
   return n.map((v) => v / l);
 }
 
+/** The nearest point on the skin. */
+export function ontoSkin(p) {
+  let at = p;
+  for (let i = 0; i < 6; i += 1) {
+    const d = distance(at), n = outward(at);
+    at = at.map((v, k) => v - n[k] * d);
+  }
+  return at;
+}
+
 /** Which named place (data/bodyRegions.js) a point on the skin belongs to. */
 export function regionAt(p, n = outward(p)) {
   const q = [abs(p[0]), p[1], p[2]];

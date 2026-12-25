@@ -49,11 +49,13 @@ export default function BodyPins({ scans, spots }) {
                 to={p.to}
                 onMouseEnter={() => setActive(p.id)}
                 onFocus={() => setActive(p.id)}
+                onMouseLeave={() => setActive(null)}
+                onBlur={() => setActive(null)}
                 className="flex min-h-14 flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-lg px-2 py-2 hover:bg-ground"
               >
                 <span className="min-w-0">
                   <span className="block truncate font-medium">{p.name}</span>
-                  <span className="block text-xs text-muted">{REGIONS[p.region].label}</span>
+                  <span className="block text-xs text-muted">{REGIONS[p.region].label !== p.name && REGIONS[p.region].label} {p.simulated && <span className="text-prompt">Simulated</span>}</span>
                 </span>
                 <TriageBadge triage={p.level} size="sm" />
               </Link>

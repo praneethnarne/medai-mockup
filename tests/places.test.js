@@ -9,10 +9,26 @@ test("the most serious place comes first", () => {
   assert.deepEqual(out.map((p) => p.level), ["urgent", "prompt", "routine"]);
 });
 
-test("a tracked spot shows once, with its newest photo's advice", () => {
+test("a tracked spot shows once", () => {
   const spots = [{ id: "s", name: "Shoulder", region: "l_upper_arm" }];
   const out = placesOf([scan("new", "mel", { spotId: "s" }), scan("old", "nv", { spotId: "s" })], spots);
   assert.deepEqual(out.map((p) => [p.to, p.name, p.level]), [["/spot/s", "Shoulder", "urgent"]]);
+});
+
+test("a milder newer photo doesn't cancel an earlier warning, but a clear one settles an unclear one", () => {
+  const spots = [{ id: "s", name: "Shoulder", region: "l_upper_arm" }];
+  const level = (...scans) => placesOf(scans.map((s, i) => ({ ...s, id: String(i), spotId: "s" })), spots)[0]?.level;
+  assert.equal(level(scan("", "nv"), scan("", "mel")), "urgent");
+  assert.equal(level(scan("", "mel"), scan("", "nv")), "urgent");
+  assert.equal(level(scan("", "nv"), scan("", "nv", { status: "unsure" })), "routine");
+  assert.equal(level(scan("", "nv", { status: "unsure" }), scan("", "nv")), "prompt");
+  assert.equal(level(scan("", "nv", { status: "blank" }), scan("", "mel")), "urgent");
+  assert.equal(level(scan("", "nv", { status: "blank" })), undefined);
+});
+
+test("simulated results say so", () => {
+  assert.equal(placesOf([scan("a", "nv", { simulated: true })], [])[0].simulated, true);
+  assert.equal(placesOf([scan("a", "nv")], [])[0].simulated, false);
 });
 
 test("scans with no place are left out, and a scan whose spot was deleted still shows", () => {

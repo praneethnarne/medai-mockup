@@ -65,7 +65,7 @@ export default function DoctorSummary({ result, spot, earlier = [] }) {
             {earlier.slice(0, 4).map((s) => (
               <figure key={s.id}>
                 <img src={s.photoUrl ?? s.cropUrl} alt="" className="size-32 object-cover" />
-                <figcaption>{new Date(s.createdAt).toLocaleDateString(undefined, { dateStyle: "medium" })}</figcaption>
+                <figcaption>{new Date(s.createdAt).toLocaleDateString(undefined, { dateStyle: "medium" })}{statusOf(s) !== "blank" && `: ${titleOf(s)}, ${TRIAGE[careLevel(s)].short.toLowerCase()}`}</figcaption>
               </figure>
             ))}
           </div>

@@ -9,10 +9,10 @@ import Section, { More } from "../components/Section.jsx";
 import SymptomPicker from "../components/SymptomPicker.jsx";
 import { REGIONS } from "../data/bodyRegions.js";
 import BODY_EVAL from "../data/bodySiteEval.json";
-import { CONDITIONS, DISCLAIMER } from "../data/conditions.js";
+import { CONDITIONS, DISCLAIMER, TRIAGE } from "../data/conditions.js";
 import { EMERGENCY, GROUPS } from "../data/groups.js";
 import { NO_ROOM, deleteScan, trackSpot, updateScan, useStore } from "../lib/store.js";
-import { careLevel, doubted, isGroupAnswer, riskOverridesType, statusOf, titleOf, topRisk, warningSigns } from "../lib/triage.js";
+import { careLevel, doubted, isGroupAnswer, riskOverridesType, spotCare, statusOf, titleOf, topRisk, warningSigns } from "../lib/triage.js";
 
 const lower = (s) => s[0].toLowerCase() + s.slice(1);
 const whole = (v) => `${Math.round(v * 100)}%`;
@@ -206,6 +206,7 @@ export default function Result() {
   const live = result.simulated === false;
   const issues = result.quality?.issues ?? [];
   const reason = careReason(result);
+  const warned = spotCare([result, ...earlier]);
 
   async function track() {
     const spotId = await trackSpot(result, REGIONS[result.region]?.label ?? "Skin spot");
@@ -225,6 +226,12 @@ export default function Result() {
         </div>
 
         {saveFailed && <p role="alert" className="mb-4 rounded-xl bg-urgent-wash px-4 py-3 text-sm text-urgent">{NO_ROOM}</p>}
+        {warned && warned.from !== result && (
+          <p className="mb-4 rounded-xl border border-urgent/30 bg-urgent-wash px-4 py-3 text-sm">
+            <span className="font-semibold text-urgent">{TRIAGE[warned.level].label}.</span> That was the advice for{" "}
+            <Link to={`/result/${warned.from.id}`} className="underline">an earlier photo of this spot</Link>, and a milder answer now doesn't cancel it.
+          </p>
+        )}
         {!live && (
           <p className="mb-4 rounded-xl border border-prompt/30 bg-prompt-wash px-4 py-3 text-sm">
             <span className="font-semibold text-prompt">Simulated result.</span> No trained model looked at this photo.

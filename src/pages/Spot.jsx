@@ -4,8 +4,10 @@ import Layout from "../components/Layout.jsx";
 import CompareSlider from "../components/CompareSlider.jsx";
 import ScanCard from "../components/ScanCard.jsx";
 import Section from "../components/Section.jsx";
+import TriageBadge from "../components/TriageBadge.jsx";
 import { REGIONS } from "../data/bodyRegions.js";
 import { deleteSpot, renameSpot, useStore } from "../lib/store.js";
+import { spotCare } from "../lib/triage.js";
 
 const photoOf = (s) => s.photoUrl ?? s.cropUrl;
 const label = (s) => new Date(s.createdAt).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
@@ -18,6 +20,8 @@ export default function Spot() {
   const mine = scans.filter((s) => s.spotId === id && photoOf(s)); // newest first
   const [firstId, setFirst] = useState(null);
   const [secondId, setSecond] = useState(null);
+
+  const care = spotCare(mine);
 
   if (!ready) return <Layout />;
   if (!spot) {
@@ -59,7 +63,13 @@ export default function Spot() {
             onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
             className="w-full rounded-md bg-transparent text-3xl font-bold tracking-tight"
           />
-          <p className="text-sm text-muted">{REGIONS[spot.region]?.label ?? "Place not recorded"}</p>
+          {REGIONS[spot.region]?.label !== spot.name && <p className="text-sm text-muted">{REGIONS[spot.region]?.label ?? "Place not recorded"}</p>}
+          {care && (
+            <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1">
+              <TriageBadge triage={care.level} size="sm" />
+              {care.from !== mine[0] && <span className="text-sm text-muted">From an earlier photo. A milder answer since then doesn't cancel it.</span>}
+            </div>
+          )}
         </div>
         <Link to={`/detect?spot=${spot.id}`} className="flex min-h-11 items-center rounded-lg bg-accent px-5 text-sm font-semibold text-on-accent hover:bg-accent-dark">
           Add a new photo

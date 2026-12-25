@@ -1,21 +1,22 @@
 import { REGIONS } from "../data/bodyRegions.js";
-import { careLevel, titleOf } from "./triage.js";
+import { careLevel, spotCare, statusOf, titleOf } from "./triage.js";
 
 const ORDER = { urgent: 0, prompt: 1, routine: 2 };
 
 /**
- * What to pin on the body, most serious first: one entry per tracked spot (its newest photo
- * decides the advice) and one per scan that isn't in a spot.
+ * What to pin on the body, most serious first: one entry per tracked spot and one per scan that
+ * isn't in a spot. Blank photos say nothing, so they are left out.
  */
 export function placesOf(scans, spots) {
+  const usable = scans.filter((s) => statusOf(s) !== "blank");
   const tracked = spots.flatMap((spot) => {
-    const latest = scans.find((s) => s.spotId === spot.id); // scans are newest first
-    return latest && REGIONS[spot.region]
-      ? [{ id: spot.id, to: `/spot/${spot.id}`, name: spot.name, region: spot.region, point: spot.point, level: careLevel(latest) }]
+    const care = spotCare(usable.filter((s) => s.spotId === spot.id)); // scans are newest first
+    return care && REGIONS[spot.region]
+      ? [{ id: spot.id, to: `/spot/${spot.id}`, name: spot.name, region: spot.region, point: spot.point, level: care.level, simulated: care.from.simulated !== false }]
       : [];
   });
-  const single = scans
+  const single = usable
     .filter((s) => REGIONS[s.region] && !spots.some((x) => x.id === s.spotId))
-    .map((s) => ({ id: s.id, to: `/result/${s.id}`, name: titleOf(s), region: s.region, point: s.point, level: careLevel(s) }));
+    .map((s) => ({ id: s.id, to: `/result/${s.id}`, name: titleOf(s), region: s.region, point: s.point, level: careLevel(s), simulated: s.simulated !== false }));
   return [...tracked, ...single].sort((a, b) => ORDER[a.level] - ORDER[b.level]);
 }
