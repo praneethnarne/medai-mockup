@@ -36,6 +36,13 @@ export default function Detect() {
   const previous = spot && scans.find((s) => s.spotId === spot.id);
 
   const inputRef = useRef(null);
+  const here = useRef(true); // still on this page?
+  useEffect(() => {
+    here.current = true;
+    return () => {
+      here.current = false;
+    };
+  }, []);
   const [file, setFile] = useState(null);
   const [imageUrl, setImageUrl] = useState(null);
   const [dragging, setDragging] = useState(false);
@@ -105,7 +112,7 @@ export default function Detect() {
       Object.assign(result, { region, symptoms, spotId: spot?.id ?? null });
       if (!result.photoUrl && !result.cropUrl) result.photoUrl = await toDataUrl(file);
       await saveScan(result);
-      navigate(`/result/${result.id}`);
+      if (here.current) navigate(`/result/${result.id}`); // otherwise it waits in Your scans
     } catch (e) {
       setBusy(false);
       setError(
