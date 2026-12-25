@@ -1,63 +1,49 @@
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import Logo from "../components/Logo.jsx";
+import { PinnedBody } from "../components/BodyPins.jsx";
 import Relief from "../components/Relief.jsx";
 import FooterNote from "../components/FooterNote.jsx";
 import DemoBadge from "../components/DemoBadge.jsx";
 import { CONDITIONS, TRIAGE } from "../data/conditions.js";
-import example from "../data/heroExample.json";
+import evaluation from "../data/evaluation.json";
+import examples from "../data/examples.json";
 import useEngine from "../lib/useLive.js";
 
-const icon = {
-  camera: (
-    <>
-      <path d="M4 8h3l2-3h6l2 3h3v11H4z" strokeLinejoin="round" />
-      <circle cx="12" cy="13" r="3.5" />
-    </>
-  ),
-  eye: (
-    <>
-      <path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" strokeLinejoin="round" />
-      <circle cx="12" cy="12" r="3" />
-    </>
-  ),
-  route: (
-    <>
-      <path d="M5 19V9a4 4 0 014-4h6" strokeLinecap="round" />
-      <path d="M13 2l3 3-3 3" strokeLinecap="round" strokeLinejoin="round" />
-      <circle cx="5" cy="19" r="1.8" />
-    </>
-  ),
-};
-
-const steps = [
-  ["camera", "Take a photo", "Any clear phone photo of one spot."],
-  ["eye", "See the answer — and why", "The likely type, plus a heatmap of where it looked."],
-  ["route", "Know what to do", "One clear next step, from “keep an eye on it” to “see a doctor now”."],
+const EXAMPLES = [
+  ["melanoma", "Melanoma", "Phone photo of a dark, uneven spot on skin"],
+  ["mole", "Mole", "Phone photo of a small, round, evenly brown mole"],
+  ["carcinoma", "Carcinoma", "Phone photo of a pink, shiny sore, with a doctor's pen marks around it"],
 ];
+const RISK = { malignant: "score for cancer", indeterminate: "score for could become cancer", benign: "score for harmless" };
 
-const trust = [
-  ["Built for phone photos", "Trained and tested on real smartphone images, not only clinic scans."],
-  ["Shows its reasoning", "Every answer comes with the part of the photo that drove it."],
-  ["Says when it's unsure", "When the score is too low, it sends you to a doctor instead of guessing."],
-  ["Private by design", "The model runs in your browser, so your photo is never uploaded.", "device"],
+// Example pins for the figure. The advice for each comes from the results above.
+const EXAMPLE_PLACES = [
+  ["melanoma", "back_l_upper_arm"],
+  ["carcinoma", "face"],
+  ["mole", "abdomen"],
+].map(([id, region]) => ({ id, region, level: CONDITIONS[examples[id].predicted].triage }));
+
+const { groups, confusion, n } = evaluation.phone;
+const cancerRow = confusion[groups.indexOf("malignant")];
+const cancers = cancerRow.reduce((a, b) => a + b, 0);
+const called = (group) => cancerRow[groups.indexOf(group)];
+const FACTS = [
+  [`${called("malignant")} of ${cancers}`, `skin cancers called cancer, in a test on ${n} phone photos it had never seen.`],
+  [`${called("benign")} of ${cancers}`, "skin cancers called harmless in the same test. That is why it can't replace a doctor."],
+  ["0 uploads", "The model runs in your browser, so your photo stays with you. It even works offline.", "device"],
 ];
-
-function Icon({ name }) {
-  return (
-    <span className="flex size-11 items-center justify-center rounded-xl bg-accent-wash text-accent-dark">
-      <svg viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
-        {icon[name]}
-      </svg>
-    </span>
-  );
-}
 
 export default function Landing() {
   const { mode } = useEngine();
+  const [shown, setShown] = useState("melanoma");
+  const result = examples[shown];
+  const condition = CONDITIONS[result.predicted];
+  const risk = Object.keys(result.triage).reduce((a, b) => (result.triage[b] > result.triage[a] ? b : a));
   return (
     <div className="flex min-h-screen flex-col">
       <header className="border-b border-line bg-surface">
-        <div className="mx-auto flex w-full max-w-5xl items-center gap-3 px-4 py-3 sm:px-6">
+        <div className="mx-auto flex w-full max-w-6xl items-center gap-3 px-4 py-3 sm:px-6">
           <Logo />
           <div className="ms-auto flex items-center gap-2">
             <DemoBadge />
@@ -95,75 +81,63 @@ export default function Landing() {
           </div>
 
           <figure className="mx-auto w-full max-w-lg">
-            <Relief photo="/samples/hero_photo.jpg" heat="/samples/hero_heat.png" alt="Phone photo of a dark, uneven spot on skin, raised where the model looked." />
-            <figcaption className="mt-5 border-t border-line pt-5">
-              <p className="text-sm text-muted">A real result, on a photo the model had never seen</p>
-              <p className="mt-1 text-2xl font-bold">{CONDITIONS[example.predicted].name}</p>
-              <p className="mt-1 text-sm">
-                <span className="font-semibold text-urgent">{TRIAGE[CONDITIONS[example.predicted].triage].label}</span>
-                <span className="text-muted">, score for cancer {Math.round(example.triage.malignant * 100)}%</span>
-              </p>
+            <Relief photo={`/samples/${shown}_photo.jpg`} heat={`/samples/${shown}_heat.png`} alt={`${EXAMPLES.find(([id]) => id === shown)[2]}, raised where the model looked.`} />
+            <figcaption className="mt-4 border-t border-line pt-4">
+              <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Example photo">
+                {EXAMPLES.map(([id, label]) => (
+                  <button
+                    key={id}
+                    type="button"
+                    aria-pressed={shown === id}
+                    onClick={() => setShown(id)}
+                    className={`flex min-h-11 items-center gap-2 rounded-full border py-1 pl-1.5 pr-4 text-sm font-medium ${shown === id ? "border-accent/50 bg-accent-wash text-accent-dark" : "border-line text-muted hover:text-ink"}`}
+                  >
+                    <img src={`/samples/${id}_photo.jpg`} alt="" className="size-8 rounded-full object-cover" />
+                    {label}
+                  </button>
+                ))}
+              </div>
+              <div aria-live="polite">
+                <p className="mt-4 text-2xl font-bold">{condition.name}</p>
+                <p className="mt-1 text-sm">
+                  <span className={`font-semibold ${{ urgent: "text-urgent", prompt: "text-prompt", routine: "text-ink" }[condition.triage]}`}>{TRIAGE[condition.triage].label}</span>
+                  <span className="text-muted">, {RISK[risk]} {Math.round(result.triage[risk] * 100)}%</span>
+                </p>
+              </div>
+              <p className="mt-2 text-xs text-muted">Real results on photos the model had never seen, from PAD-UFES-20 (CC BY 4.0).</p>
             </figcaption>
           </figure>
         </section>
 
-        <section className="border-y border-line bg-surface">
-          <div className="mx-auto w-full max-w-5xl px-4 py-14 sm:px-6">
-            <h2 className="text-sm font-medium uppercase tracking-wide text-muted">How it works</h2>
-            <ol className="mt-6 grid gap-8 sm:grid-cols-3">
-              {steps.map(([ic, title, body], i) => (
-                <li key={title}>
-                  <Icon name={ic} />
-                  <p className="mt-4 font-mono text-xs text-muted">Step {i + 1}</p>
-                  <h3 className="mt-1 text-lg font-semibold">{title}</h3>
-                  <p className="mt-1 text-sm text-muted">{body}</p>
-                </li>
-              ))}
-            </ol>
-          </div>
-        </section>
-
-        <section className="mx-auto w-full max-w-5xl px-4 py-14 sm:px-6">
-          <h2 className="text-2xl font-bold tracking-tight">What it looks for</h2>
-          <p className="mt-2 text-muted">Most spots are harmless. A few are not.</p>
-          <div className="mt-6 grid grid-cols-2 gap-4 sm:gap-6">
-            {[
-              ["/samples/arm_nevus.jpg", "Usually harmless", "Round, one even colour, smooth edge.", "bg-accent"],
-              ["/samples/arm_melanoma.jpg", "Get it checked", "Lopsided, several colours, ragged edge.", "bg-urgent"],
-            ].map(([src, title, body, dot]) => (
-              <figure key={src} className="m-0">
-                <img
-                  src={src}
-                  alt={`${title}: ${body}`}
-                  className="block aspect-square w-full rounded-2xl border border-line object-cover"
-                />
-                <figcaption className="mt-3">
-                  <span className="flex items-center gap-2 font-semibold">
-                    <span aria-hidden="true" className={`size-2.5 rounded-full ${dot}`} />
-                    {title}
-                  </span>
-                  <span className="mt-1 block text-sm text-muted">{body}</span>
-                </figcaption>
-              </figure>
-            ))}
-          </div>
-          <p className="mt-3 text-xs text-muted">Illustrations.</p>
-        </section>
-
         <section className="border-t border-line bg-surface">
-          <div className="mx-auto grid w-full max-w-5xl gap-8 px-4 py-14 sm:grid-cols-2 lg:grid-cols-4 sm:px-6">
-            {trust.filter(([, , only]) => !only || only === mode).map(([title, body]) => (
-              <div key={title}>
-                <h3 className="text-base font-semibold">{title}</h3>
-                <p className="mt-1 text-sm text-muted">{body}</p>
+          <div className="mx-auto grid w-full max-w-6xl items-center gap-x-10 gap-y-6 px-4 py-14 sm:px-6 md:grid-cols-[1.1fr_1fr]">
+            <PinnedBody places={EXAMPLE_PLACES} active={shown} onOpen={setShown} className="h-96 w-full sm:h-[30rem]" />
+            <div>
+              <h2 className="text-3xl font-extrabold tracking-tight sm:text-4xl">Keep track of every spot</h2>
+              <p className="mt-4 max-w-md text-lg text-muted">Turn the body and tap the place. In a month, photograph the spot again and slide between the two pictures.</p>
+              <p className="mt-4 max-w-md text-muted">A spot that is changing needs a doctor, whatever any app says.</p>
+              <Link to="/detect" className="mt-6 inline-flex min-h-11 items-center font-medium text-accent-dark hover:underline">Check your first spot</Link>
+              <p className="mt-2 text-xs text-muted">These three pins are examples.</p>
+            </div>
+          </div>
+        </section>
+
+        <section className="mx-auto w-full max-w-6xl px-4 py-14 sm:px-6">
+          <h2 className="text-2xl font-bold tracking-tight">How far you can trust it</h2>
+          <dl className="mt-6 grid gap-8 sm:grid-cols-3">
+            {FACTS.filter(([, , only]) => !only || only === mode).map(([figure, body]) => (
+              <div key={figure} className="flex flex-col">
+                <dt className="order-2 mt-1 max-w-xs text-muted">{body}</dt>
+                <dd className="text-4xl font-extrabold tracking-tight">{figure}</dd>
               </div>
             ))}
-          </div>
+          </dl>
+          <Link to="/about" className="mt-6 inline-flex min-h-11 items-center font-medium text-accent-dark hover:underline">Every test result, weak spots included</Link>
         </section>
       </main>
 
       <footer className="border-t border-line bg-surface">
-        <div className="mx-auto w-full max-w-5xl px-4 py-6 text-xs leading-relaxed text-muted sm:px-6">
+        <div className="mx-auto w-full max-w-6xl px-4 py-6 text-xs leading-relaxed text-muted sm:px-6">
           <FooterNote />
         </div>
       </footer>

@@ -1,0 +1,26 @@
+{
+  "melanoma": {
+    "predicted": "mel",
+    "triage": {
+      "malignant": 0.945,
+      "benign": 0.055,
+      "indeterminate": 0.0
+    }
+  },
+  "mole": {
+    "predicted": "nv",
+    "triage": {
+      "benign": 0.994,
+      "malignant": 0.005,
+      "indeterminate": 0.0
+    }
+  },
+  "carcinoma": {
+    "predicted": "bcc",
+    "triage": {
+      "malignant": 0.946,
+      "indeterminate": 0.036,
+      "benign": 0.018
+    }
+  }
+}
