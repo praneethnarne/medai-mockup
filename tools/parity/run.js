@@ -31,7 +31,7 @@ const report = Object.fromEntries(
 const sum = (k) => Object.values(report).reduce((a, r) => a + r[k], 0);
 window.parity = {
   what: "Browser vs Python, written by tools/parity/run.js",
-  date: new Date().toISOString().slice(0, 10),
+  date: new Date().toLocaleDateString("en-CA"),
   photos: sum("photos"), sameTopType: sum("sameTopType"), sameVerdict: sum("sameVerdict"),
   maxProbDiff: Math.max(...Object.values(report).map((r) => r.maxProbDiff)),
   report, worst, seconds: Math.round((performance.now() - started) / 1000) };

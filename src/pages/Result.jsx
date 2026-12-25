@@ -11,7 +11,7 @@ import { REGIONS } from "../components/BodyMap.jsx";
 import BODY_EVAL from "../data/bodySiteEval.json";
 import { CONDITIONS, DISCLAIMER } from "../data/conditions.js";
 import { EMERGENCY, GROUPS } from "../data/groups.js";
-import { deleteScan, trackSpot, updateScan, useStore } from "../lib/store.js";
+import { NO_ROOM, deleteScan, trackSpot, updateScan, useStore } from "../lib/store.js";
 import { careLevel, doubted, isGroupAnswer, riskOverridesType, statusOf, titleOf, topRisk, warningSigns } from "../lib/triage.js";
 
 const lower = (s) => s[0].toLowerCase() + s.slice(1);
@@ -178,7 +178,7 @@ function BodySite({ region }) {
 export default function Result() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { scans, spots, ready } = useStore();
+  const { scans, spots, ready, saveFailed } = useStore();
   const result = scans.find((s) => s.id === id);
   const [confirming, setConfirming] = useState(false);
   const [showAll, setShowAll] = useState(false);
@@ -224,6 +224,7 @@ export default function Result() {
           </span>
         </div>
 
+        {saveFailed && <p role="alert" className="mb-4 rounded-xl bg-urgent-wash px-4 py-3 text-sm text-urgent">{NO_ROOM}</p>}
         {!live && (
           <p className="mb-4 rounded-xl border border-prompt/30 bg-prompt-wash px-4 py-3 text-sm">
             <span className="font-semibold text-prompt">Simulated result.</span> No trained model looked at this photo.

@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import Layout from "../components/Layout.jsx";
 import ScanCard from "../components/ScanCard.jsx";
-import { deleteEverything, setKeep, useStore } from "../lib/store.js";
+import { NO_ROOM, deleteEverything, setKeep, useStore } from "../lib/store.js";
 
 const day = (iso) => new Date(iso).toLocaleDateString(undefined, { dateStyle: "medium" });
 
@@ -85,7 +85,7 @@ export default function Dashboard() {
         </label>
         {(problem || saveFailed) && (
           <p role="alert" className="mt-2 text-sm text-urgent">
-            {problem ?? "There is no room left to save. New scans will be lost when this tab closes unless you delete some."}
+            {problem ?? NO_ROOM}
           </p>
         )}
         {(scans.length > 0 || spots.length > 0) &&

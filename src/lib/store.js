@@ -83,6 +83,8 @@ function writeSession() {
   }
 }
 
+export const NO_ROOM = "There is no room left to save. Reloading or closing this tab loses the newest scans, unless you delete some older ones first.";
+
 const wantsKeep = () => {
   try {
     return localStorage.getItem(KEEP) === "yes";
