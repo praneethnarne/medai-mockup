@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import TriageBadge from "./TriageBadge.jsx";
 import { REGIONS } from "./BodyMap.jsx";
-import { careLevel, titleOf } from "../lib/triage.js";
+import { careLevel, statusOf, titleOf } from "../lib/triage.js";
 
 export default function ScanCard({ scan }) {
   const photo = scan.photoUrl ?? scan.cropUrl;
@@ -14,7 +14,7 @@ export default function ScanCard({ scan }) {
           {REGIONS[scan.region]?.label && `${REGIONS[scan.region].label}, `}
           {new Date(scan.createdAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}
         </span>
-        <span className="mt-1.5"><TriageBadge triage={careLevel(scan)} size="sm" /></span>
+        {statusOf(scan) !== "not_skin" && <span className="mt-1.5"><TriageBadge triage={careLevel(scan)} size="sm" /></span>}
         {scan.simulated !== false && <span className="text-xs text-prompt">Simulated</span>}
       </span>
     </Link>

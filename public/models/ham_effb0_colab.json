@@ -1,6 +1,6 @@
 {
   "run": "ham_effb0_colab",
-  "version": "cf403e834f0a",
+  "version": "79182bf55939",
   "arch": "efficientnet_b0",
   "imageSize": 224,
   "resize": 255,
@@ -36,5 +36,6 @@
   ],
   "threshold": 0.79,
   "calibrated": true,
-  "oodThreshold": 3496.7680224520514
+  "oodThreshold": 3496.7680224520514,
+  "skinGate": false
 }

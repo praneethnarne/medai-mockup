@@ -4,7 +4,7 @@
 import * as ort from "onnxruntime-web/wasm";
 import wasmUrl from "onnxruntime-web/ort-wasm-simd-threaded.wasm?url";
 import { decide } from "./decide.js";
-import { heatPixels, photoQuality, resizeAndCrop, toTensor } from "./image.js";
+import { greyDetail, heatPixels, photoQuality, resizeAndCrop, toTensor } from "./image.js";
 
 ort.env.wasm.wasmPaths = { wasm: wasmUrl };
 ort.env.wasm.numThreads = 1; // more needs special server headers; one is fast enough here
@@ -111,7 +111,10 @@ async function predict({ file, model, base }, onProgress) {
   const out = await session.run({ image });
   const probs = Array.from(out.probs.data);
   const oodScore = out.ood.data[0];
-  const { status, top, triage } = decide(probs, meta, oodScore);
+  const { status, top, triage } = decide(probs, meta, oodScore, {
+    skin: meta.skinGate ? out.skin.data[0] : 0,
+    detail: greyDetail(rgb),
+  });
   const inferenceMs = Math.round(performance.now() - started);
 
   const cam = out.cams.data.subarray(top * size * size, (top + 1) * size * size);

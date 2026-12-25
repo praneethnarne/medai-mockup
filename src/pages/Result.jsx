@@ -70,9 +70,18 @@ function RiskMix({ triage }) {
   );
 }
 
+// With these, a score would lend weight to something that isn't an answer.
+const NO_SCORES = ["unfamiliar", "not_skin"];
+
 function headline(result) {
   const condition = CONDITIONS[result.predicted];
   const status = statusOf(result);
+  if (status === "not_skin")
+    return {
+      over: "No answer",
+      title: "This doesn't look like skin",
+      text: "Take a close photo of the spot in good light, with nothing else in the frame. This check can be wrong, so if the photo is of your skin, say so below.",
+    };
   if (status === "unfamiliar")
     return {
       over: "No answer",
@@ -109,7 +118,7 @@ function Hero({ result }) {
           <p className="mt-2 max-w-xl text-base text-muted">{h.text}</p>
         </div>
       </div>
-      {result.confidence != null && statusOf(result) !== "unfamiliar" && (
+      {result.confidence != null && !NO_SCORES.includes(statusOf(result)) && (
         <div className="mt-5 border-t border-line pt-5">
           <RiskMeter result={result} />
         </div>
@@ -149,6 +158,8 @@ function careReason(result) {
     return `You said it is ${signs.join(", ").toLowerCase()}. A doctor should look at that, whatever the photo shows.`;
   const risk = riskOverridesType(result);
   if (risk) return `Taken together, the ${RISK_WORDS[risk]} types score highest. A doctor needs to look at it.`;
+  if (result.skinConfirmed && careLevel({ ...result, skinConfirmed: false, status: "answer" }) === "routine")
+    return "The app wasn't sure this photo was skin, so don't rely on a harmless answer.";
   return null;
 }
 
@@ -222,6 +233,20 @@ export default function Result() {
         <div className="flex flex-col gap-4">
           {group ? <GroupGuidance group={result.kind.top} confidence={result.kind.confidence} /> : <Hero result={result} />}
 
+          {statusOf(result) === "not_skin" && (
+            <div className="flex flex-wrap gap-3">
+              <Link to="/detect" className="inline-flex min-h-11 items-center rounded-xl bg-accent px-5 font-semibold text-on-accent hover:bg-accent-dark">Take another photo</Link>
+              <button type="button" onClick={() => updateScan(result.id, { skinConfirmed: true })} className="min-h-11 rounded-xl border border-line px-5 font-semibold hover:bg-surface">
+                It is skin, show the result
+              </button>
+            </div>
+          )}
+          {result.skinConfirmed && (
+            <p className="rounded-xl border border-prompt/30 bg-prompt-wash px-4 py-3 text-sm">
+              <span className="font-semibold text-prompt">Trust this one less.</span> The app didn't think this photo was skin, and you said it is.
+            </p>
+          )}
+
           {issues.length > 0 && (
             <p className="rounded-xl border border-prompt/30 bg-prompt-wash px-4 py-3 text-sm">
               <span className="font-semibold text-prompt">This photo looks {issues.map((q) => QUALITY_WORDS[q]).join(" and ")}.</span>{" "}
@@ -237,11 +262,11 @@ export default function Result() {
             </p>
           )}
 
-          {(result.heatUrl || result.focus) && (
+          {statusOf(result) !== "not_skin" && (result.heatUrl || result.focus) && (
             <GradcamPanel imageUrl={result.photoUrl ?? result.imageUrl} focus={result.focus} cropUrl={result.cropUrl} heatUrl={result.heatUrl} />
           )}
 
-          {!group && nTypes > 1 && statusOf(result) !== "unfamiliar" && (
+          {!group && nTypes > 1 && !NO_SCORES.includes(statusOf(result)) && (
             <Section title="How the scores compare" why="These rank the possibilities against each other. They are not your chance of having something.">
               {result.triage && <div className="mb-6"><RiskMix triage={result.triage} /></div>}
               <ProbabilityBars probabilities={result.probabilities} predicted={result.predicted} limit={showAll ? undefined : 3} />

@@ -44,6 +44,19 @@ test("unfamiliar needs both an alien photo and no type above half", () => {
   assert.equal(decide(at({ nv: 0.9, mel: 0.1 }), meta, far).status, "answer");
 });
 
+test("a photo that isn't skin gets no answer, until the person says it is", () => {
+  const probs = at({ mel: 0.95, nv: 0.05 });
+  for (const extra of [{ skin: -0.1 }, { detail: 1 }]) assert.equal(decide(probs, meta, 0, extra).status, "not_skin");
+  assert.equal(decide(probs, meta, 0, { skin: 0, detail: 40 }).status, "answer");
+  const r = { ...result({ mel: 0.95, nv: 0.05 }), status: "not_skin" };
+  assert.equal(titleOf(r), "Doesn't look like skin");
+  assert.notEqual(careLevel(r), "routine");
+  assert.equal(careLevel({ ...r, skinConfirmed: true }), "urgent");
+  assert.equal(careLevel({ ...result({ nv: 1 }), status: "not_skin", skinConfirmed: true }), "prompt");
+  const weak = { ...result({ nv: 0.6, mel: 0.4 }), status: "not_skin", skinConfirmed: true };
+  assert.equal(careLevel(weak), "prompt");
+});
+
 test("reported symptoms only ever raise the advice", () => {
   for (const type of Object.keys(CONDITIONS)) {
     const plain = result({ [type]: 1 });

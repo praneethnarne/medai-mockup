@@ -33,15 +33,23 @@ function call(message, onProgress) {
 }
 
 let available;
-/** Whether this copy of the site ships the model files (they are not in git). */
+/**
+ * Whether this copy of the site ships the model. The .json is in git and the .onnx is not, so a
+ * fresh clone has one without the other: check for the model itself. A failed connection is not a
+ * missing file, so offline never falls through to simulated results.
+ */
 export function onDeviceAvailable() {
-  available ??= fetch(`${BASE}${MODELS.phone}.json`)
-    .then((r) => (r.ok ? r.json() : null))
-    .then((meta) => Boolean(meta?.classes) && typeof OffscreenCanvas !== "undefined")
-    .catch(() => {
-      available = undefined;
-      return false;
-    });
+  available ??= (async () => {
+    const url = `${BASE}${MODELS.phone}`;
+    const meta = await fetch(`${url}.json`).then((r) => (r.ok ? r.json() : null));
+    if (!meta?.classes || typeof OffscreenCanvas === "undefined") return false;
+    const head = await fetch(`${url}.onnx`, { method: "HEAD" }).catch(() => null);
+    if (!head) return true;
+    return head.ok && !(head.headers.get("content-type") ?? "").includes("text/html");
+  })().catch(() => {
+    available = undefined;
+    return false;
+  });
   return available;
 }
 

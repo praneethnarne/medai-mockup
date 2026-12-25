@@ -158,3 +158,16 @@ export function heatPixels(cam) {
   }
   return out;
 }
+
+/** Spread (standard deviation) of grey levels in an RGB image. Near zero for a blank picture. */
+export function greyDetail(rgb) {
+  const n = rgb.length / 3;
+  let sum = 0;
+  let squares = 0;
+  for (let i = 0; i < rgb.length; i += 3) {
+    const g = 0.299 * rgb[i] + 0.587 * rgb[i + 1] + 0.114 * rgb[i + 2];
+    sum += g;
+    squares += g * g;
+  }
+  return Math.sqrt(Math.max(0, squares / n - (sum / n) ** 2));
+}
