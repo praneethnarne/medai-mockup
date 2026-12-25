@@ -7,7 +7,7 @@ import DoctorSummary from "../components/DoctorSummary.jsx";
 import ProbabilityBars from "../components/ProbabilityBars.jsx";
 import Section, { More } from "../components/Section.jsx";
 import SymptomPicker from "../components/SymptomPicker.jsx";
-import { REGIONS } from "../components/BodyMap.jsx";
+import { REGIONS } from "../data/bodyRegions.js";
 import BODY_EVAL from "../data/bodySiteEval.json";
 import { CONDITIONS, DISCLAIMER } from "../data/conditions.js";
 import { EMERGENCY, GROUPS } from "../data/groups.js";

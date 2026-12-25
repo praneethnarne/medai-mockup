@@ -4,7 +4,7 @@ import Layout from "../components/Layout.jsx";
 import CompareSlider from "../components/CompareSlider.jsx";
 import ScanCard from "../components/ScanCard.jsx";
 import Section from "../components/Section.jsx";
-import { REGIONS } from "../components/BodyMap.jsx";
+import { REGIONS } from "../data/bodyRegions.js";
 import { deleteSpot, renameSpot, useStore } from "../lib/store.js";
 
 const photoOf = (s) => s.photoUrl ?? s.cropUrl;

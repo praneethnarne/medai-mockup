@@ -179,6 +179,7 @@ export async function trackSpot(scan, name) {
     id: `s${Date.now().toString(36)}`,
     name,
     region: scan.region ?? null,
+    point: scan.point ?? null,
     createdAt: new Date().toISOString(),
   };
   await put("spots", spot);

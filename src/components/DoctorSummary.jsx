@@ -1,4 +1,4 @@
-import { REGIONS } from "./BodyMap.jsx";
+import { REGIONS } from "../data/bodyRegions.js";
 import { DISCLAIMER, TRIAGE, clinicalName } from "../data/conditions.js";
 import { SYMPTOMS, careLevel, doubted, isGroupAnswer, statusOf, titleOf } from "../lib/triage.js";
 import evaluation from "../data/evaluation.json";

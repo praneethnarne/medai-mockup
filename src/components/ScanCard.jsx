@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import TriageBadge from "./TriageBadge.jsx";
-import { REGIONS } from "./BodyMap.jsx";
+import { REGIONS } from "../data/bodyRegions.js";
 import { careLevel, statusOf, titleOf } from "../lib/triage.js";
 
 export default function ScanCard({ scan }) {

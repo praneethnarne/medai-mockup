@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import Layout from "../components/Layout.jsx";
-import BodyMap, { REGIONS } from "../components/BodyMap.jsx";
+import BodyMap from "../components/BodyMap.jsx";
+import { REGIONS } from "../data/bodyRegions.js";
 import AnalysingState from "../components/AnalysingState.jsx";
 import ServerSettings from "../components/ServerSettings.jsx";
 import SymptomPicker from "../components/SymptomPicker.jsx";
@@ -50,6 +51,7 @@ export default function Detect() {
   const [progress, setProgress] = useState(null);
   const [source, setSource] = useState("phone");
   const [regionChoice, setRegion] = useState(null);
+  const [point, setPoint] = useState(null); // the exact place tapped on the 3D body
   const [symptoms, setSymptoms] = useState({});
   const [forceLow, setForceLow] = useState(false);
   const [error, setError] = useState(null);
@@ -109,7 +111,7 @@ export default function Detect() {
         runPrediction(file, { source, forceLowConfidence: forceLow, onProgress: setProgress }),
         new Promise((r) => setTimeout(r, 700)), // long enough to read what is happening
       ]);
-      Object.assign(result, { region, symptoms, spotId: spot?.id ?? null });
+      Object.assign(result, { region, point: spot ? (spot.point ?? null) : point, symptoms, spotId: spot?.id ?? null });
       if (!result.photoUrl && !result.cropUrl) result.photoUrl = await toDataUrl(file);
       await saveScan(result);
       if (here.current) navigate(`/result/${result.id}`); // otherwise it waits in Your scans
@@ -281,7 +283,7 @@ export default function Detect() {
             </Card>
           ) : (
             <Card title="Where on the body is it?" hint="Optional. Helps you find this spot again later.">
-              <BodyMap value={region} onChange={setRegion} />
+              <BodyMap value={region} point={point} onChange={(id, at) => { setRegion(id); setPoint(at); }} />
             </Card>
           )}
 
