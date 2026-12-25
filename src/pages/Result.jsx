@@ -14,6 +14,7 @@ import { EMERGENCY, GROUPS } from "../data/groups.js";
 import { deleteScan, trackSpot, updateScan, useStore } from "../lib/store.js";
 import { careLevel, isGroupAnswer, riskOverridesType, statusOf, titleOf, topRisk, warningSigns } from "../lib/triage.js";
 
+const lower = (s) => s[0].toLowerCase() + s.slice(1);
 const whole = (v) => `${Math.round(v * 100)}%`;
 const RISK_WORDS = { malignant: "cancer", indeterminate: "pre-cancer", benign: "harmless" };
 const RISK_BAR = { malignant: "bg-urgent", indeterminate: "bg-prompt", benign: "bg-accent" };
@@ -91,7 +92,7 @@ function headline(result) {
       title: titleOf(result),
       text: `No single type stands out, but together the ${RISK_WORDS[risk]} types score ${whole(result.triage[risk])}. That matters more than the closest single match (${condition.name.toLowerCase()}, ${whole(result.confidence)}).`,
     };
-  return { over: "Looks most like", title: condition?.name ?? titleOf(result), text: condition?.plain };
+  return { over: "Looks most like", title: condition?.name ?? titleOf(result), clinical: condition?.clinical, text: condition?.plain };
 }
 
 function Hero({ result }) {
@@ -104,6 +105,7 @@ function Hero({ result }) {
         <div className="min-w-0 flex-1">
           <p className="text-sm font-medium text-muted">{h.over}</p>
           <h1 className="mt-0.5 text-2xl font-bold tracking-tight sm:text-4xl">{h.title}</h1>
+          {h.clinical && <p className="text-sm text-muted">Doctors call it {lower(h.clinical)}</p>}
           <p className="mt-2 max-w-xl text-base text-muted">{h.text}</p>
         </div>
       </div>

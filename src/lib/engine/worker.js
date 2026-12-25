@@ -33,7 +33,12 @@ async function download(url, onProgress) {
     if (total) onProgress(Math.min(1, got / total));
   }
   const blob = new Blob(parts);
-  await cache?.put(url, new Response(blob)).catch(() => {});
+  if (cache) {
+    // Drop older versions of the same model before keeping this one.
+    const path = new URL(url).pathname;
+    for (const old of await cache.keys()) if (new URL(old.url).pathname === path) await cache.delete(old);
+    await cache.put(url, new Response(blob)).catch(() => {}); // no room: it still works, just downloads again
+  }
   return blob.arrayBuffer();
 }
 

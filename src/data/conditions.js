@@ -56,7 +56,7 @@ export const CONDITIONS = {
   },
   bcc: {
     code: "bcc",
-    name: "Basal Cell Carcinoma",
+    name: "Basal cell carcinoma",
     plain:
       "The most common skin cancer. It grows slowly and almost never spreads, but a doctor does need to remove it.",
     triage: "prompt",
@@ -75,7 +75,7 @@ export const CONDITIONS = {
   },
   scc: {
     code: "scc",
-    name: "Squamous Cell Carcinoma",
+    name: "Squamous cell carcinoma",
     plain:
       "A common skin cancer that grows on sun-exposed skin. It needs to be seen by a doctor soon.",
     triage: "urgent",
@@ -94,7 +94,8 @@ export const CONDITIONS = {
   },
   akiec: {
     code: "akiec",
-    name: "Actinic Keratosis",
+    name: "Sun-damage patch",
+    clinical: "Actinic keratosis",
     plain:
       "A rough, sun-damaged patch. Not cancer yet, but it can turn into cancer if it is left alone.",
     triage: "prompt",
@@ -116,7 +117,8 @@ export const CONDITIONS = {
   },
   bkl: {
     code: "bkl",
-    name: "Benign Keratosis",
+    name: "Age spot or rough patch",
+    clinical: "Benign keratosis",
     plain:
       "A harmless age-and-sun spot. Very common, and it never turns into cancer.",
     triage: "routine",
@@ -135,7 +137,8 @@ export const CONDITIONS = {
   },
   nv: {
     code: "nv",
-    name: "Melanocytic Nevus",
+    name: "Ordinary mole",
+    clinical: "Melanocytic nevus",
     plain:
       "An ordinary mole. Most adults have twenty or thirty of them.",
     triage: "routine",
@@ -173,7 +176,8 @@ export const CONDITIONS = {
   },
   vasc: {
     code: "vasc",
-    name: "Vascular Lesion",
+    name: "Blood vessel spot",
+    clinical: "Vascular lesion",
     plain:
       "A harmless red spot made of tiny blood vessels bunched together.",
     triage: "routine",
@@ -196,3 +200,6 @@ export const CONDITIONS = {
 };
 
 export const CLASS_ORDER = ["akiec", "bcc", "bkl", "df", "mel", "nv", "scc", "vasc"];
+
+/** The term a doctor would use, for the printed summary and the score list. */
+export const clinicalName = (code) => CONDITIONS[code]?.clinical ?? CONDITIONS[code]?.name ?? code;

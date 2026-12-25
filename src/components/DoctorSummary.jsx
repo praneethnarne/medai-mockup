@@ -1,5 +1,5 @@
 import { REGIONS } from "./BodyMap.jsx";
-import { CONDITIONS, DISCLAIMER, TRIAGE } from "../data/conditions.js";
+import { DISCLAIMER, TRIAGE, clinicalName } from "../data/conditions.js";
 import { SYMPTOMS, careLevel, isGroupAnswer, titleOf } from "../lib/triage.js";
 import evaluation from "../data/evaluation.json";
 
@@ -50,7 +50,7 @@ export default function DoctorSummary({ result, spot, earlier = [] }) {
         </p>
       )}
       {!isGroupAnswer(result) && types.length > 1 && (
-        <p>Types: {types.map(([c, v]) => `${CONDITIONS[c]?.name ?? c} ${pct(v)}`).join(", ")}</p>
+        <p>Types: {types.map(([c, v]) => `${clinicalName(c)} ${pct(v)}`).join(", ")}</p>
       )}
 
       {earlier.length > 0 && (

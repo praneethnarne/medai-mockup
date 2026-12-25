@@ -1,5 +1,6 @@
 {
   "run": "ham_effb0_colab",
+  "version": "cf403e834f0a",
   "arch": "efficientnet_b0",
   "imageSize": 224,
   "resize": 255,
