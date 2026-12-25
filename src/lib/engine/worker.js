@@ -12,13 +12,16 @@ ort.env.wasm.numThreads = 1; // more needs special server headers; one is fast e
 const CACHE = "spotscope-models-v1";
 const MAX_SIDE = 4096; // beyond this phones run out of canvas memory
 const KEEP_SIDE = 720; // the copy kept with the result, for comparing photos later
+const OFFLINE = "This model isn't on your device yet. Connect to the internet once to download it.";
 const sessions = new Map();
 
 async function download(url, onProgress) {
   const cache = await caches.open(CACHE).catch(() => null);
   const hit = await cache?.match(url);
   if (hit) return hit.arrayBuffer();
-  const res = await fetch(url);
+  const res = await fetch(url).catch(() => {
+    throw new Error(OFFLINE);
+  });
   if (!res.ok || (res.headers.get("content-type") ?? "").includes("text/html"))
     throw new Error("The model file is missing from this site.");
   const total = Number(res.headers.get("content-length")) || 0;
@@ -45,8 +48,9 @@ async function download(url, onProgress) {
 function load(name, base, onProgress) {
   if (!sessions.has(name)) {
     const job = (async () => {
-      const res = await fetch(`${base}${name}.json`);
-      const meta = await res.json();
+      const meta = await fetch(`${base}${name}.json`).then((r) => r.json()).catch(() => {
+        throw new Error(OFFLINE);
+      });
       const bytes = await download(`${base}${name}.onnx?v=${meta.version ?? "1"}`, onProgress);
       const session = await ort.InferenceSession.create(bytes, { executionProviders: ["wasm"] });
       return { meta, session };

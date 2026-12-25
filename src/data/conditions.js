@@ -14,14 +14,17 @@ export const DISCLAIMER =
 export const TRIAGE = {
   urgent: {
     label: "See a skin doctor urgently",
+    short: "See a doctor urgently",
     note: "This could be serious. Do not wait to see if it changes.",
   },
   prompt: {
     label: "Book a skin doctor appointment",
+    short: "Book a doctor",
     note: "A doctor needs to look at it, but it is not an emergency.",
   },
   routine: {
     label: "Monitor and mention at your next visit",
+    short: "Keep an eye on it",
     note: "Usually harmless. Just keep an eye on it.",
   },
 };

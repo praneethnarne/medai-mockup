@@ -10,9 +10,12 @@ import { preloadModel } from "../lib/onDevice.js";
 import useEngine from "../lib/useLive.js";
 import { saveScan, useStore } from "../lib/store.js";
 
+// Phone photos from the PAD-UFES-20 test split (ISIC_2173198, ISIC_6388655, ISIC_1174207), CC BY,
+// Federal University of Espírito Santo. The model never trained on them.
 const EXAMPLES = [
-  ["/samples/real_nevus.jpg", "Mole"],
-  ["/samples/real_melanoma.jpg", "Melanoma"],
+  ["/samples/example_mole.jpg", "Mole"],
+  ["/samples/example_melanoma.jpg", "Melanoma"],
+  ["/samples/example_carcinoma.jpg", "Carcinoma"],
 ];
 
 function Card({ title, hint, children }) {
@@ -83,7 +86,7 @@ export default function Detect() {
     try {
       const blob = await (await fetch(url)).blob();
       accept(new File([blob], url.split("/").pop(), { type: blob.type }));
-      setSource("dermatoscope"); // both examples are dermatoscope images
+      setSource("phone");
     } catch {
       setError("The example could not be loaded.");
     }

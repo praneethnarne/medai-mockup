@@ -33,7 +33,7 @@ export default function TriageBadge({ triage, size = "md" }) {
         <circle cx="8" cy="8" r="6.5" strokeWidth="1.4" />
         {marks[triage] ?? marks.routine}
       </svg>
-      {tier.label}
+      {size === "sm" ? tier.short : tier.label}
     </span>
   );
 }
