@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import useNear from "../lib/useNear.js";
 
 const SEEN = 224 / 255; // the model sees the middle of the photo (engine/image.js resizeAndCrop)
 const KEYS = { ArrowLeft: [-0.15, 0], ArrowRight: [0.15, 0], ArrowUp: [0, -0.12], ArrowDown: [0, 0.12] };
@@ -10,13 +11,16 @@ const KEYS = { ArrowLeft: [-0.15, 0], ArrowRight: [0.15, 0], ArrowUp: [0, -0.12]
  * Falls back to the flat picture where 3D is not available.
  */
 export default function Relief({ photo, heat, alt, whole }) {
+  const boxRef = useRef(null);
   const canvasRef = useRef(null);
   const scene = useRef(null);
   const drag = useRef(null);
   const [state, setState] = useState("loading"); // loading | ready | flat
   const [amount, setAmount] = useState(1);
+  const near = useNear(boxRef);
 
   useEffect(() => {
+    if (!near) return;
     let alive = true;
     setState("loading");
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -34,7 +38,7 @@ export default function Relief({ photo, heat, alt, whole }) {
       scene.current?.dispose();
       scene.current = null;
     };
-  }, [photo, whole, heat]);
+  }, [near, photo, whole, heat]);
 
   function change(v) {
     setAmount(v);
@@ -44,6 +48,7 @@ export default function Relief({ photo, heat, alt, whole }) {
   return (
     <div>
       <div
+        ref={boxRef}
         className="relative aspect-[5/4] w-full touch-pan-y select-none rounded-xl"
         role="group"
         tabIndex={state === "ready" ? 0 : -1}
@@ -69,9 +74,9 @@ export default function Relief({ photo, heat, alt, whole }) {
         onPointerCancel={() => (drag.current = null)}
       >
         {state !== "flat" && (
-          <canvas key={photo} ref={canvasRef} aria-hidden="true" className="absolute inset-0 size-full" />
+          <canvas key={photo} ref={canvasRef} aria-hidden="true" className={`absolute inset-0 size-full ${state === "ready" ? "" : "invisible"}`} />
         )}
-        {state === "flat" && (
+        {state !== "ready" && ( // also stands in while the 3D loads
           <span className="absolute inset-y-0 left-1/2 aspect-square h-full -translate-x-1/2 overflow-hidden rounded-xl">
             <img src={photo} alt="" className="absolute inset-0 size-full object-cover" />
             <img src={heat} alt="" className="absolute inset-0 size-full object-cover" style={{ opacity: 0.6 * amount }} />

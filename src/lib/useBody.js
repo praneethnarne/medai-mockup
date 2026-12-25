@@ -1,12 +1,15 @@
 import { useEffect, useRef, useState } from "react";
+import useNear from "./useNear.js";
 
 /** The 3D figure on a canvas. state: loading | ready | flat (3D isn't available here). */
 export default function useBody() {
   const canvasRef = useRef(null);
   const scene = useRef(null);
   const [state, setState] = useState("loading");
+  const near = useNear(canvasRef);
 
   useEffect(() => {
+    if (!near) return;
     let alive = true;
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     import("../components/bodyScene.js")
@@ -23,7 +26,7 @@ export default function useBody() {
       scene.current?.dispose();
       scene.current = null;
     };
-  }, []);
+  }, [near]);
 
   return { canvasRef, scene, state };
 }

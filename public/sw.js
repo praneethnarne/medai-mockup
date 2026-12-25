@@ -3,9 +3,12 @@
 // by src/lib/engine/worker.js, so a new version of the site does not download them again.
 const CACHE = "spotscope-site-__VERSION__";
 const FILES = ["__FILES__"];
+// Files in /assets/ have a new name whenever they change. The rest must skip the browser's own
+// cache, or an old home page could be kept with the new files and fail offline.
+const fresh = (f) => (f.startsWith("/assets/") ? f : new Request(f, { cache: "reload" }));
 
 self.addEventListener("install", (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES.map(fresh))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener("activate", (e) => {
