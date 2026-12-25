@@ -34,12 +34,16 @@ python backend/src/eval/export_browser.py --runs pad_ft_effb0_phoneaug ham_effb0
   the most cautious one sets the advice (`src/lib/triage.js`).
 - **Remembers where it is.** Turn a 3D body and tap the place; saved spots show as pins on it, most
   serious first. Without WebGL, flat versions are used.
-- **Follows a spot over time**, with a slider between two photos.
+- **Helps with the photo.** The camera guide has a circle for the spot and hints on light and focus.
+  It needs https or localhost, so it won't show on a phone opening `http://<this computer>:5180`.
+- **Follows a spot over time**, with a slider between two photos and a calendar reminder. An earlier
+  warning is never cancelled by a milder newer photo.
 - **Prints a one-page summary** for a doctor.
 - **Works offline** after the first visit (production build only).
 - **Shows its own test results**, weak spots included, on `/about`.
 
-Scans are deleted when the tab closes unless "Keep my scans on this device" is on.
+Scans are deleted when the tab closes unless "Keep my scans on this device" is on. They can be saved
+to a file and added on another device (`src/lib/backup.js`); the file isn't encrypted.
 
 ## Where things are
 
@@ -77,6 +81,7 @@ asks first.
 ## Known limits
 
 - Sign-in and sign-up are placeholders and nothing links to them. There are no accounts.
+- The camera guide has only been tested with a stand-in video, not on a phone.
 - It flags fewer cancers on darker skin, and it can't judge whether a spot has changed.
 - Some pictures that aren't skin still get an answer.
 
