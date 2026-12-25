@@ -80,13 +80,13 @@ function headline(result) {
     return {
       over: "No answer",
       title: "There's nothing to see in this photo",
-      text: "It looks blank. Take a close photo of the spot in good light, with the spot filling the frame.",
+      text: "It looks blank. Take a photo of the spot in good light, with skin showing all round it.",
     };
   if (status === "unfamiliar")
     return {
       over: "No answer",
       title: "I don't recognise this photo",
-      text: "It doesn't look like the skin spots the model learned from. Retake it with the spot filling the frame. If you're worried about it, show it to a doctor.",
+      text: "It doesn't look like the skin spots the model learned from. Retake it in good light, with skin showing all round the spot. If you're worried about it, show it to a doctor.",
     };
   if (status === "unsure")
     return {

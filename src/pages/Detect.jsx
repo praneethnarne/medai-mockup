@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import Layout from "../components/Layout.jsx";
 import BodyMap from "../components/BodyMap.jsx";
+import CameraGuide, { cameraAvailable } from "../components/CameraGuide.jsx";
 import { REGIONS } from "../data/bodyRegions.js";
 import AnalysingState from "../components/AnalysingState.jsx";
 import ServerSettings from "../components/ServerSettings.jsx";
@@ -51,6 +52,7 @@ export default function Detect() {
   const [progress, setProgress] = useState(null);
   const [source, setSource] = useState("phone");
   const [regionChoice, setRegion] = useState(null);
+  const [aiming, setAiming] = useState(false);
   const [point, setPoint] = useState(null); // the exact place tapped on the 3D body
   const [symptoms, setSymptoms] = useState({});
   const [forceLow, setForceLow] = useState(false);
@@ -214,7 +216,7 @@ export default function Detect() {
                     </svg>
                   </span>
                   <span className="text-base font-medium">Take or choose a photo</span>
-                  <span className="text-sm text-muted">Good light, in focus, with the spot filling the frame</span>
+                  <span className="text-sm text-muted">Good light, in focus, with skin showing all round the spot</span>
                 </span>
               )}
             </button>
@@ -231,6 +233,22 @@ export default function Detect() {
               e.target.value = ""; // so choosing the same file again still counts
             }}
           />
+
+          {cameraAvailable() && (
+            <button type="button" onClick={() => setAiming(true)} className="mt-3 flex min-h-12 w-full items-center justify-center rounded-lg border border-accent/40 bg-accent-wash px-5 font-semibold text-accent-dark hover:border-accent">
+              {imageUrl ? "Take another with the camera guide" : "Use the camera guide"}
+            </button>
+          )}
+          {aiming && (
+            <CameraGuide
+              previous={previous ? (previous.photoUrl ?? previous.cropUrl) : null}
+              onClose={() => setAiming(false)}
+              onPhoto={(photo) => {
+                setAiming(false);
+                accept(photo);
+              }}
+            />
+          )}
 
           {!imageUrl && !spot && (
             <div className="mt-3 flex flex-wrap items-center gap-2 text-sm text-muted">
