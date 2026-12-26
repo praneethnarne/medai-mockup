@@ -103,6 +103,11 @@
       "flagged": 21
     }
   ],
+  "melanomaFolds": {
+    "n": 44,
+    "photos": 29,
+    "calledHarmless": 14
+  },
   "retake": {
     "retakes": 1665,
     "changed": 0.1339,

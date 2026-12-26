@@ -13,6 +13,7 @@ g = load(f"{run}__skin_gate.json")
 tone = load(f"{run}__skin_gate_by_tone.json")["fitzpatrick17k_by_band"]
 kinds = load(f"{run}__pad_ufes_20_test__by_type.json")["by_type"]
 again = load(f"{run}__pad_ufes_20_test__retake.json")
+sisters = load("pad_cv_effb0__val_types.json")["by_type"]["melanoma"]
 folds = [load(f"pad_cv_effb0_f{k}__pad_cv_f{k}_test__triage.json") for k in range(5)]
 out = {
     "source": "medai results/eval, copied by src/data/build_evaluation.py",
@@ -28,6 +29,7 @@ out = {
         "reliability": c["reliability_test"]["after"],
     },
     "cancerTypes": [{"type": k, "n": v["n"], "flagged": v["called"]["malignant"]} for k, v in kinds.items() if v["group"] == "malignant"],
+    "melanomaFolds": {"n": sisters["n"], "photos": sisters["distinct_photos"], "calledHarmless": sisters["called_group"]["benign"]},
     "retake": {"retakes": again["n"] * again["retakes_each"], "changed": again["one_look"]["retakes_changed"],
                "swapped": again["one_look"]["retakes_swapped_harmless_and_cancer"]},
     "crossValidation": {"n": sum(x["n"] for x in folds), "accuracy": [x["accuracy"] for x in folds],

@@ -26,6 +26,7 @@ export default function CareGuidance({ code, level, reason }) {
       <div className={`rounded-xl border p-4 ${tone[level]}`}>
         <p className="text-base font-semibold">{tier.label}</p>
         <p className="mt-1 text-sm text-ink">{reason ?? tier.note}</p>
+        {level === "routine" && <p className="mt-2 text-sm text-ink">It can mistake a melanoma for an ordinary mole. If this spot is new, changing or unlike your others, see a doctor anyway.</p>}
       </div>
       <div className="mt-3 grid items-start gap-3 sm:grid-cols-2">
         {/* Advice for a harmless type would contradict a raised care level, so it is left out. */}
