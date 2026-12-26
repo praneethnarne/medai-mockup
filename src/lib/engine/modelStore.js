@@ -14,7 +14,20 @@ export async function fingerprint(bytes) {
   return [...hash].map((b) => b.toString(16).padStart(2, "0")).join("").slice(0, 12);
 }
 
-async function readAll(res, onProgress) {
+/** Gives up when nothing at all has arrived for this long. A slow download that keeps moving is fine. */
+const SILENCE = 20_000;
+function patience() {
+  const stop = new AbortController();
+  let timer;
+  const heard = () => {
+    clearTimeout(timer);
+    timer = setTimeout(() => stop.abort(), SILENCE);
+  };
+  heard();
+  return { signal: stop.signal, heard, done: () => clearTimeout(timer) };
+}
+
+async function readAll(res, onProgress, heard) {
   const total = Number(res.headers.get("content-length")) || 0;
   const reader = res.body.getReader();
   const parts = [];
@@ -22,6 +35,7 @@ async function readAll(res, onProgress) {
   for (;;) {
     const { done, value } = await reader.read();
     if (done) break;
+    heard();
     parts.push(value);
     got += value.length;
     if (total) onProgress(Math.min(1, got / total));
@@ -40,6 +54,12 @@ async function keptPair(cache, url) {
   return null;
 }
 
+/** Is a complete pair on this device already? */
+export async function isKept(cache, url) {
+  const there = ((await cache?.keys()) ?? []).map((r) => new URL(r.url));
+  return there.some((u) => u.pathname === pathOf(`${url}.onnx`) && there.some((m) => m.pathname === pathOf(`${url}.json`) && m.search === u.search));
+}
+
 async function keep(cache, url, meta, bytes) {
   if (!cache) return;
   const v = `?v=${meta.version}`;
@@ -55,19 +75,23 @@ async function keep(cache, url, meta, bytes) {
 
 /** @returns {Promise<{ meta: object, bytes: ArrayBuffer }>} url has no extension */
 export async function getModel(url, onProgress = () => {}, cache = null) {
-  const meta = await fetch(`${url}.json`, { cache: "no-cache" }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  const first = patience();
+  const meta = await fetch(`${url}.json`, { cache: "no-cache", signal: first.signal }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  first.done();
   const kept = await keptPair(cache, url);
   if (kept && (!meta || kept.meta.version === meta.version)) return kept;
   if (!meta) throw new Error(OFFLINE);
 
-  const res = await fetch(`${url}.onnx?v=${meta.version}`).catch(() => null);
+  const wait = patience();
+  const res = await fetch(`${url}.onnx?v=${meta.version}`, { signal: wait.signal }).catch(() => null);
   if (!res) {
     if (kept) return kept; // offline with a newer description: the older pair is still a true pair
     throw new Error(OFFLINE);
   }
   if (!res.ok || (res.headers.get("content-type") ?? "").includes("text/html"))
     throw new Error("The model file is missing from this site.");
-  const bytes = await readAll(res, onProgress).catch(() => null);
+  const bytes = await readAll(res, onProgress, wait.heard).catch(() => null);
+  wait.done();
   if (!bytes) {
     if (kept) return kept; // dropped halfway: same as above
     throw new Error(OFFLINE);

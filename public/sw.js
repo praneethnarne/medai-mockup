@@ -20,15 +20,35 @@ self.addEventListener("activate", (e) => {
   );
 });
 
+// Crowded Wi-Fi often connects but never answers. Then the kept copy is used after a short wait,
+// and straight away for the next minute, so that every page doesn't cost the same wait again.
+const PATIENCE = 3000;
+let silentUntil = 0;
+
+async function newestOrKept(request, path) {
+  const kept = await caches.match(path);
+  if (!kept) return fetch(request);
+  if (Date.now() < silentUntil) return kept;
+  let timer;
+  const waited = new Promise((resolve) => {
+    timer = setTimeout(() => {
+      silentUntil = Date.now() + 60_000;
+      resolve(kept);
+    }, PATIENCE);
+  });
+  return Promise.race([fetch(request).catch(() => kept), waited]).finally(() => clearTimeout(timer));
+}
+
 self.addEventListener("fetch", (e) => {
   const url = new URL(e.request.url);
   if (e.request.method !== "GET" || url.origin !== self.location.origin) return;
   if (e.request.mode === "navigate") {
     // Newest page when online, the kept one when not.
-    e.respondWith(fetch(e.request).catch(() => caches.match("/")));
+    e.respondWith(newestOrKept(e.request, "/"));
   } else if (url.pathname.startsWith("/models/")) {
-    // Never serve a kept model description while online: it could describe an older model file.
-    if (FILES.includes(url.pathname)) e.respondWith(fetch(e.request).catch(() => caches.match(url.pathname)));
+    // The newest description when the network answers, because a kept one could describe an older
+    // model file. The model store only ever uses the two as a matching pair.
+    if (FILES.includes(url.pathname)) e.respondWith(newestOrKept(e.request, url.pathname));
   } else if (FILES.includes(url.pathname)) {
     e.respondWith(caches.match(url.pathname).then((hit) => hit ?? fetch(e.request)));
   }

@@ -1,7 +1,7 @@
 // A model and its description must always be a matched pair.
 import assert from "node:assert/strict";
-import { beforeEach, test } from "node:test";
-import { fingerprint, getModel } from "../src/lib/engine/modelStore.js";
+import { beforeEach, mock, test } from "node:test";
+import { fingerprint, getModel, isKept } from "../src/lib/engine/modelStore.js";
 
 const URL_ = "https://site.test/models/m";
 const bytesOf = (s) => new TextEncoder().encode(s).buffer;
@@ -87,4 +87,46 @@ test("a connection that drops halfway through an update uses the kept model, or 
   assert.deepEqual(await get(), ["one", "one"]);
   cache = new FakeCache();
   await assert.rejects(get(), /Connect to the internet/);
+});
+
+test("knows whether a complete pair is on the device", async () => {
+  assert.equal(await isKept(cache, URL_), false);
+  assert.equal(await isKept(null, URL_), false);
+  await publish("one");
+  await get();
+  assert.equal(await isKept(cache, URL_), true);
+  assert.equal(await isKept(cache, "https://site.test/models/other"), false);
+  await cache.delete(`${URL_}.json?v=${site.meta.version}`); // half a pair is no pair
+  assert.equal(await isKept(cache, URL_), false);
+});
+
+test("a download that goes silent stops after 20 seconds, a slow one doesn't", async () => {
+  await publish("one");
+  const settle = () => new Promise((r) => setImmediate(r));
+  let line; // the connection the model is coming down
+  globalThis.fetch = async (url, { signal } = {}) => {
+    if (url.endsWith(".json")) return new Response(JSON.stringify(site.meta));
+    return new Response(new ReadableStream({ start: (c) => { line = c; signal.addEventListener("abort", () => c.error(signal.reason)); } }));
+  };
+  mock.timers.enable({ apis: ["setTimeout"] });
+  try {
+    const bytes = new TextEncoder().encode("one");
+    const slow = get();
+    for (const b of bytes) {
+      for (let i = 0; i < 5; i++) await settle();
+      mock.timers.tick(15_000);
+      line.enqueue(Uint8Array.of(b));
+    }
+    for (let i = 0; i < 5; i++) await settle();
+    line.close();
+    assert.deepEqual(await slow, ["one", "one"]);
+
+    cache = new FakeCache();
+    const stuck = assert.rejects(get(), /isn't on your device yet/);
+    for (let i = 0; i < 5; i++) await settle();
+    mock.timers.tick(20_500);
+    await stuck;
+  } finally {
+    mock.timers.reset();
+  }
 });

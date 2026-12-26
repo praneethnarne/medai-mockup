@@ -26,3 +26,13 @@ for (const [name, meta, onnx, want] of [
     globalThis.fetch = async (url) => (url.endsWith(".json") ? meta() : onnx());
     assert.equal(await modelHere("/models/m"), want);
   });
+
+test("a model already on this device needs no network", async () => {
+  globalThis.fetch = () => assert.fail("it asked the network");
+  assert.equal(await modelHere("/models/m", async () => true), "yes");
+});
+
+test("a problem with the browser's storage falls back to asking the site", async () => {
+  globalThis.fetch = async (url) => (url.endsWith(".json") ? json() : model());
+  assert.equal(await modelHere("/models/m", async () => { throw new Error("no storage"); }), "yes");
+});

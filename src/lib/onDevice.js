@@ -1,6 +1,7 @@
 // Page-side handle on the in-browser model (engine/worker.js does the work).
 
 import { modelHere } from "./engine/available.js";
+import { CACHE, isKept } from "./engine/modelStore.js";
 
 export const MODELS = { phone: "pad_ft_effb0_phoneaug", dermatoscope: "ham_effb0_colab" };
 const BASE = `${import.meta.env.BASE_URL}models/`;
@@ -39,7 +40,8 @@ function call(message, onProgress) {
 let here;
 /** False only when the site has no model to run; see engine/available.js. */
 export async function onDeviceAvailable() {
-  here ??= modelHere(`${BASE}${MODELS.phone}`);
+  const url = new URL(`${BASE}${MODELS.phone}`, window.location.href).href;
+  here ??= modelHere(url, async () => isKept(await caches.open(CACHE), url));
   const answer = await here;
   if (answer === "unknown") here = undefined; // ask again next time
   return answer !== "no";
