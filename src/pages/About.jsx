@@ -90,6 +90,14 @@ export default function About() {
           </p>
         </Section>
 
+        <Section title="A second photo can get a different answer">
+          <p className="max-w-2xl text-muted">
+            We altered each test photo slightly, as if it had been taken again: a bit closer, turned, lighter or darker. The answer changed {pct(e.retake.changed)} of the time,
+            but went between harmless and cancer in only {e.retake.swapped} of {e.retake.retakes.toLocaleString()} tries. Real photos differ more.
+            If two photos disagree, go by the more serious answer.
+          </p>
+        </Section>
+
         <Section title="It hasn't been tested on enough melanomas">
           <p className="max-w-2xl text-muted">
             It flagged {kind("basal_cell_carcinoma")} basal cell carcinomas, {kind("squamous_cell_carcinoma")} squamous cell carcinomas and {kind("melanoma")} melanomas.

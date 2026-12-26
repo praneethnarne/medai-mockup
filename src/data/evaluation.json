@@ -103,6 +103,11 @@
       "flagged": 21
     }
   ],
+  "retake": {
+    "retakes": 1665,
+    "changed": 0.1339,
+    "swapped": 4
+  },
   "crossValidation": {
     "n": 2298,
     "accuracy": [
