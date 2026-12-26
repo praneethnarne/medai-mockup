@@ -80,6 +80,7 @@ export default function About() {
         <Section title="What it can't do">
           <ul className="flex max-w-2xl list-disc flex-col gap-2 ps-5 text-muted">
             <li>Judge anything but single skin spots. Rashes, wounds, bites and infections are outside what it knows.</li>
+            <li>Always tell a phone photo from a clinic skin magnifier photo. Sent with the wrong setting, it noticed {e.wrongSetting.clinic.noticed.toLocaleString()} of {e.wrongSetting.clinic.n.toLocaleString()} clinic photos and {e.wrongSetting.phone.noticed} of {e.wrongSetting.phone.n} phone photos, but only {e.wrongSetting.elsewhere.noticed} of {e.wrongSetting.elsewhere.n} clinic photos from another source. Unnoticed, the wrong setting can make a cancer look harmless.</li>
             <li>Always spot a photo that isn't skin. It caught {pct(e.skinCheck.texturesRejected)} of {e.skinCheck.nTextures.toLocaleString()} texture pictures it had never seen, but everyday objects and scenes are less tested and some get through. It also wrongly doubts real skin: {pct(e.skinCheck.wronglyDoubted["I-II"])} of photos of lighter skin and {pct(e.skinCheck.wronglyDoubted["V-VI"])} of darker skin. That is why it only adds a caution and never hides the result.</li>
             <li>Tell whether a spot has changed. Comparing photos over time is up to you and your doctor.</li>
             <li>Diagnose. Only a doctor can, often with a biopsy.</li>

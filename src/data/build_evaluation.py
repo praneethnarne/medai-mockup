@@ -14,6 +14,7 @@ tone = load(f"{run}__skin_gate_by_tone.json")["fitzpatrick17k_by_band"]
 kinds = load(f"{run}__pad_ufes_20_test__by_type.json")["by_type"]
 again = load(f"{run}__pad_ufes_20_test__retake.json")
 sisters = load("pad_cv_effb0__val_types.json")["by_type"]["melanoma"]
+settings = {"clinic": load(f"{run}__wrong_setting.json"), "phone": load("ham_effb0_colab__wrong_setting.json")}
 folds = [load(f"pad_cv_effb0_f{k}__pad_cv_f{k}_test__triage.json") for k in range(5)]
 out = {
     "source": "medai results/eval, copied by src/data/build_evaluation.py",
@@ -40,6 +41,10 @@ out = {
     "skinCheck": {"skinAccepted": g["test"]["skin_accepted"], "nSkin": g["n"]["skin_test"],
                   "texturesRejected": g["test"]["held_out_textures_rejected"], "nTextures": g["n"]["textures_test"],
                   "wronglyDoubted": {k: 1 - v["share_accepted"] for k, v in tone.items()}},
+    "wrongSetting": {
+        **{k: {"n": v["test"][k]["photos"], "noticed": v["test"][k]["flagged"]} for k, v in settings.items()},
+        "elsewhere": {"n": settings["clinic"]["extra"]["photos"], "noticed": settings["clinic"]["extra"]["flagged"]},
+    },
     "browser": b["runs"],
     "safariCheck": json.loads((pathlib.Path(__file__).parents[2] / "tools/parity/safari.json").read_text()),
     "browserCheck": json.loads((pathlib.Path(__file__).parents[2] / "tools/parity/result.json").read_text()),
