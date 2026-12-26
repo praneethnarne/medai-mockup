@@ -9,7 +9,7 @@ export default function AnalysingState({ imageUrl, progress, mode }) {
       <h1 className="mt-6 text-xl font-semibold">{downloading ? "Getting the model ready" : "Checking your photo"}</h1>
       <p className="mt-1 text-sm text-muted">
         {downloading
-          ? "An 11 MB download, only the first time."
+          ? "An 11 MB download, only the first time. A second one for the other photo type follows after your check."
           : { device: "On this device. Your photo isn't uploaded.", server: "On the connected model server." }[mode] ??
             "Simulation: this is not a real result."}
       </p>

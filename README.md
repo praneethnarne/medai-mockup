@@ -58,6 +58,7 @@ Tested in Chrome and in Safari's engine on a Mac (`tools/safari/drive.swift`). N
   warning is never cancelled by a milder newer photo.
 - **Prints a one-page summary** for a doctor.
 - **Works offline** once the model is on the device: open Check a spot or the talk once (production build only).
+  After the first check it also fetches the model for the other photo type (11 MB more, not on data saver), so a recheck works offline.
 - **Talk mode** at `/present`: the project as slides, with the live model and the 3D views. Arrow keys, space or a clicker; F for full screen.
 - **Shows its own test results**, weak spots included, on `/about`.
 

@@ -1,7 +1,7 @@
 // A model and its description must always be a matched pair.
 import assert from "node:assert/strict";
 import { beforeEach, mock, test } from "node:test";
-import { fingerprint, getModel, isKept } from "../src/lib/engine/modelStore.js";
+import { fingerprint, getModel, isKept, shareModel, storeModel } from "../src/lib/engine/modelStore.js";
 
 const URL_ = "https://site.test/models/m";
 const bytesOf = (s) => new TextEncoder().encode(s).buffer;
@@ -129,4 +129,55 @@ test("a download that goes silent stops after 20 seconds, a slow one doesn't", a
   } finally {
     mock.timers.reset();
   }
+});
+
+test("a model stored for later works offline, and is not downloaded twice", async () => {
+  await publish("one");
+  assert.equal(await storeModel(URL_, cache), true);
+  site = null;
+  assert.equal(await storeModel(URL_, cache), false); // already there, so the network isn't asked
+  assert.deepEqual(await get(), ["one", "one"]);
+});
+
+test("without a place to keep it, a model is not downloaded for later", async () => {
+  await publish("one");
+  let asked = 0;
+  const real = globalThis.fetch;
+  globalThis.fetch = (...a) => ((asked += 1), real(...a));
+  assert.equal(await storeModel(URL_, null), false);
+  assert.equal(asked, 0);
+});
+
+test("asking for a model that is already on its way shares the download and its progress", async () => {
+  await publish("one");
+  const real = globalThis.fetch;
+  let downloads = 0;
+  let arrive;
+  const held = new Promise((r) => (arrive = r));
+  globalThis.fetch = async (url, o) => {
+    if (url.includes(".onnx")) {
+      downloads += 1;
+      await held;
+    }
+    const res = await real(url, o);
+    if (url.includes(".onnx")) res.headers.set("content-length", String(site.content.length));
+    return res;
+  };
+  const seen = [];
+  const background = storeModel(URL_, cache);
+  await new Promise((r) => setTimeout(r));
+  const asked = shareModel(URL_, (v) => seen.push(v), cache);
+  arrive();
+  const { bytes } = await asked;
+  await background;
+  assert.equal(textOf(bytes), "one");
+  assert.equal(downloads, 1);
+  assert.equal(seen.at(-1), 1);
+});
+
+test("a failed download can be tried again", async () => {
+  site = null;
+  await assert.rejects(shareModel(URL_, undefined, cache), /isn't on your device/);
+  await publish("one");
+  assert.equal(textOf((await shareModel(URL_, undefined, cache)).bytes), "one");
 });

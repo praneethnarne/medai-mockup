@@ -5,7 +5,7 @@ import * as ort from "onnxruntime-web/wasm";
 import wasmUrl from "onnxruntime-web/ort-wasm-simd-threaded.wasm?url";
 import { decide } from "./decide.js";
 import { greyDetail, heatPixels, photoQuality, resizeAndCrop, toTensor } from "./image.js";
-import { CACHE, getModel } from "./modelStore.js";
+import { CACHE, shareModel, storeModel } from "./modelStore.js";
 
 ort.env.wasm.wasmPaths = { wasm: wasmUrl };
 ort.env.wasm.numThreads = 1; // more needs special server headers; one is fast enough here
@@ -13,12 +13,12 @@ ort.env.wasm.numThreads = 1; // more needs special server headers; one is fast e
 const MAX_SIDE = 4096; // beyond this phones run out of canvas memory
 const KEEP_SIDE = 720; // the copy kept with the result, for comparing photos later
 const sessions = new Map();
+const openCache = () => globalThis.caches?.open(CACHE).catch(() => null);
 
 function load(name, base, onProgress) {
   if (!sessions.has(name)) {
     const job = (async () => {
-      const cache = await globalThis.caches?.open(CACHE).catch(() => null);
-      const { meta, bytes } = await getModel(`${base}${name}`, onProgress, cache);
+      const { meta, bytes } = await shareModel(`${base}${name}`, onProgress, await openCache());
       const session = await ort.InferenceSession.create(bytes, { executionProviders: ["wasm"] });
       return { meta, session };
     })();
@@ -118,7 +118,10 @@ self.onmessage = async ({ data }) => {
   const { id, type } = data;
   const onProgress = (value) => self.postMessage({ id, progress: value });
   try {
-    const result = type === "load" ? (await load(data.model, data.base, onProgress), true) : await predict(data, onProgress);
+    let result = true;
+    if (type === "load") await load(data.model, data.base, onProgress);
+    else if (type === "store") result = await storeModel(`${data.base}${data.model}`, await openCache());
+    else result = await predict(data, onProgress);
     self.postMessage({ id, result });
   } catch (e) {
     self.postMessage({ id, error: e?.message ?? "The model could not run on this device." });

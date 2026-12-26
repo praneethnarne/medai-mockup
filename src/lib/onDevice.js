@@ -50,7 +50,19 @@ export async function onDeviceAvailable() {
 export const preloadModel = (source = "phone", onProgress) =>
   call({ type: "load", model: MODELS[source] ?? MODELS.phone }, onProgress);
 
+// A photo checked with the wrong setting needs the other model for its recheck. Fetching that one
+// after the first check means the recheck works offline too. Not when the visitor is saving data.
+let stored = false;
+function storeTheOther(source) {
+  if (stored || navigator.connection?.saveData) return;
+  stored = true;
+  call({ type: "store", model: source === "dermatoscope" ? MODELS.phone : MODELS.dermatoscope }).catch(() => {
+    stored = false; // try again after the next check
+  });
+}
+
 export async function predictOnDevice(file, { source = "phone", onProgress } = {}) {
   const result = await call({ type: "predict", model: MODELS[source] ?? MODELS.phone, file }, onProgress);
+  storeTheOther(source);
   return { ...result, id: crypto.randomUUID?.().slice(0, 8) ?? Date.now().toString(36) };
 }

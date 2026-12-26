@@ -101,3 +101,23 @@ export async function getModel(url, onProgress = () => {}, cache = null) {
   await keep(cache, url, meta, bytes);
   return { meta, bytes };
 }
+
+const fetching = new Map();
+/** getModel, but anyone who asks while the same model is already on its way shares that download. */
+export function shareModel(url, onProgress = () => {}, cache = null) {
+  if (!fetching.has(url)) {
+    const listeners = new Set();
+    const job = getModel(url, (v) => listeners.forEach((tell) => tell(v)), cache).finally(() => fetching.delete(url));
+    fetching.set(url, { job, listeners });
+  }
+  const { job, listeners } = fetching.get(url);
+  listeners.add(onProgress);
+  return job;
+}
+
+/** Puts a model on the device for later, without starting it. Does nothing if it is there already. */
+export async function storeModel(url, cache) {
+  if (!cache || (await isKept(cache, url))) return false;
+  await shareModel(url, undefined, cache);
+  return true;
+}
