@@ -101,7 +101,7 @@ asks first.
 
 ## Known limits
 
-- Sign-in and sign-up are placeholders and nothing links to them. There are no accounts.
+- There are no accounts. The old sign-in and sign-up addresses go to the front page.
 - The camera guide has only been tested with a stand-in video, not on a phone.
 - It flags fewer cancers on darker skin, and it can't judge whether a spot has changed.
 - Some pictures that aren't skin still get an answer.
