@@ -9,6 +9,7 @@ import FooterNote from "../components/FooterNote.jsx";
 import DemoBadge from "../components/DemoBadge.jsx";
 import { CONDITIONS, TRIAGE } from "../data/conditions.js";
 import evaluation from "../data/evaluation.json";
+import inside from "../data/inside.json";
 import examples from "../data/examples.json";
 import useEngine from "../lib/useLive.js";
 
@@ -36,6 +37,32 @@ const FACTS = [
   ["0 uploads", "The model runs in your browser, so your photo stays with you. It even works offline.", "device"],
 ];
 
+const HEADER = [["/cases", "Real cases"], ["/inside", "Inside the model"], ["/about", "How accurate is it?"]];
+
+/** One photo on its way through the model: the photo, a real signal from each stage, the heatmap. */
+function Strip({ name }) {
+  const tile = "block aspect-square min-w-0 rounded-md bg-cover shadow-[0_12px_30px_rgb(0_0_0/0.6)] sm:rounded-xl [transform:perspective(700px)_rotateY(-32deg)]";
+  const stages = inside.layers.length;
+  return (
+    <Link to="/inside" aria-label="Follow a photo through the model" className="grid grid-cols-7 gap-1.5 py-4 sm:gap-3">
+      <span className={tile} style={{ backgroundImage: `url(/samples/${name}_photo.jpg)` }} />
+      {inside.layers.map((l, row) => (
+        <span
+          key={l.signals}
+          className={tile}
+          style={{
+            backgroundImage: `url(/samples/${name}_inside.webp)`,
+            backgroundSize: `${inside.show * 100}% ${stages * 100}%`,
+            backgroundPosition: `${(1 / (inside.show - 1)) * 100}% ${(row / (stages - 1)) * 100}%`,
+            imageRendering: "pixelated",
+          }}
+        />
+      ))}
+      <span className={tile} style={{ backgroundImage: `url(/samples/${name}_heat.png), url(/samples/${name}_photo.jpg)`, backgroundBlendMode: "hard-light" }} />
+    </Link>
+  );
+}
+
 export default function Landing() {
   const { mode } = useEngine();
   const [shown, setShown] = useState("melanoma");
@@ -52,12 +79,12 @@ export default function Landing() {
           <Logo />
           <div className="ms-auto flex items-center gap-2">
             <DemoBadge />
-            <Link
-              to="/about"
-              className="flex min-h-11 items-center rounded-md px-3 text-sm font-medium text-muted hover:bg-ground hover:text-ink"
-            >
-              How accurate is it?
-            </Link>
+            <nav aria-label="Main" className="hidden md:flex">
+              {HEADER.map(([to, label]) => (
+                <Link key={to} to={to} className="flex min-h-11 items-center rounded-md px-3 text-sm font-medium text-muted hover:bg-ground hover:text-ink">{label}</Link>
+              ))}
+            </nav>
+            <Link to="/about" className="flex min-h-11 items-center rounded-md px-3 text-sm font-medium text-muted hover:bg-ground hover:text-ink md:hidden">How accurate is it?</Link>
           </div>
         </div>
       </header>
@@ -141,7 +168,16 @@ export default function Landing() {
           </div>
         </section>
 
-        <section className="mx-auto w-full max-w-6xl px-4 py-14 sm:px-6">
+        <section className="border-t border-line">
+          <div className="mx-auto w-full max-w-6xl px-4 py-14 sm:px-6">
+            <h2 className="text-3xl font-extrabold tracking-tight sm:text-4xl">See how it gets there</h2>
+            <p className="mt-4 max-w-2xl text-lg text-muted">These are the model's own pictures of one photo, from edges to the part that decided the answer.</p>
+            <Strip name={shown} />
+            <Link to="/inside" className="mt-2 inline-flex min-h-11 items-center font-medium text-accent-dark hover:underline">Follow a photo through it</Link>
+          </div>
+        </section>
+
+        <section className="mx-auto w-full max-w-6xl border-t border-line px-4 py-14 sm:px-6">
           <h2 className="text-2xl font-bold tracking-tight">How far you can trust it</h2>
           <dl className="mt-6 grid gap-8 sm:grid-cols-3">
             {FACTS.filter(([, , only]) => !only || only === mode).map(([figure, body]) => (
@@ -153,7 +189,6 @@ export default function Landing() {
           </dl>
           <div className="mt-6 flex flex-wrap gap-x-8">
             <Link to="/about" className="inline-flex min-h-11 items-center font-medium text-accent-dark hover:underline">Every test result, weak spots included</Link>
-            <Link to="/inside" className="inline-flex min-h-11 items-center font-medium text-accent-dark hover:underline">See inside the model</Link>
           </div>
         </section>
       </main>
