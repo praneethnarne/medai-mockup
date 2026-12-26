@@ -38,7 +38,7 @@ const words = "mt-4 max-w-md text-base text-ink/80 sm:text-lg";
 function Stop({ i, sectionRef, children, middle }) {
   return (
     <section ref={sectionRef} aria-label={STOPS[i]} style={{ height: `${LONG[i] * 100}svh` }} className="pointer-events-none relative">
-      <div className={`sticky top-0 flex h-svh flex-col px-5 sm:px-10 lg:px-16 ${middle ? "items-center justify-center text-center" : "justify-end pb-10 max-md:bg-gradient-to-t max-md:from-ground max-md:via-ground/80 max-md:via-40% max-md:to-transparent max-md:to-60% md:justify-center md:pb-0"}`}>
+      <div className={`sticky top-0 flex h-svh flex-col px-5 sm:px-10 lg:px-16 ${middle ? "items-center justify-center text-center" : "justify-end pb-10 md:justify-center md:pb-0"}`}>
         <div data-words className={middle ? "max-w-xl" : "max-w-xl md:w-[40%]"}>{children}</div>
       </div>
     </section>
@@ -253,6 +253,7 @@ function Journey({ onFlat }) {
               }}
               onPointerLeave={(e) => e.pointerType === "mouse" && scene.current?.point(null)}
             />
+            <div aria-hidden="true" className={`pointer-events-none absolute inset-x-0 bottom-0 h-3/5 bg-gradient-to-t from-ground via-ground/80 via-60% to-transparent transition-opacity duration-500 md:hidden ${stop === LAST ? "opacity-0" : ""}`} />
             {EXAMPLES.map(([id, label]) => (
               <div key={id} ref={(el) => (labels.current[id] = el)} className="absolute left-0 top-0" style={{ visibility: "hidden" }}>
                 <button
