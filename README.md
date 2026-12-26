@@ -22,6 +22,9 @@ screen and its results are made up. To create them, from a `medai` checkout that
 # needs medai PRs 72 and 74 merged
 python backend/src/eval/export_browser.py --runs pad_ft_effb0_phoneaug ham_effb0_colab \
   --collections pad_ufes_20 ham10000 --out ../medai-mockup/public/models
+# needs medai PR 82: the known cases, and the output that places a photo among them
+python backend/src/eval/similar_cases.py \
+  --onnx ../medai-mockup/public/models/pad_ft_effb0_phoneaug.onnx --site ../medai-mockup
 ```
 
 ## What it does
@@ -30,6 +33,9 @@ python backend/src/eval/export_browser.py --runs pad_ft_effb0_phoneaug ham_effb0
   in training, or it is blank. If a photo may not be skin, a caution is shown beside the result: that
   check wrongly doubts darker skin more often, so it never hides an answer.
 - **Shows why, in 3D.** The photo rises where the model looked (Grad-CAM for the actual prediction).
+- **Compares it with real cases.** The five closest of 243 photos with a known diagnosis, and a 3D map
+  of them all at `/cases`. They explain the answer or add doubt to it, and never change the advice.
+  When most of the five disagree, answers were right only about half the time, and the page says so.
 - **Says what to do.** When the likeliest type, the risk group and the reported symptoms disagree,
   the most cautious one sets the advice (`src/lib/triage.js`).
 - **Remembers where it is.** Turn a 3D body and tap the place; saved spots show as pins on it, most
@@ -52,7 +58,8 @@ to a file and added on another device (`src/lib/backup.js`); the file isn't encr
 | `src/lib/engine/` | The model, photo preparation and answer rules, run in a Web Worker |
 | `src/lib/triage.js` | The safety rules. Tested in `tests/` |
 | `src/lib/bodyShape.js` | The 3D body, shaped in code. `npm run body` rewrites `src/assets/body.bin` |
-| `src/components/*Scene.js` | The two 3D scenes (three.js), loaded only when shown |
+| `src/lib/cases.js` | The closest known cases. `src/data/cases.json` and `src/assets/cases.webp` are made by `medai` |
+| `src/components/*Scene.js` | The three 3D scenes (three.js), loaded only when shown |
 | `src/lib/store.js` | Scans and tracked spots |
 | `src/lib/predict.js` | Chooses the source: a connected server, this device, or the simulation |
 | `src/lib/mockPredict.js` | The only file that makes results up |

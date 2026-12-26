@@ -62,6 +62,9 @@ export function riskOverridesType(result) {
   return rank.indexOf(risk) > rank.indexOf(typeRisk) ? risk : null;
 }
 
+/** The risk group of the answer as shown: the type's own, or the higher one that overrides it. */
+export const answerRisk = (result) => riskOverridesType(result) ?? RISK_OF_TYPE[result.predicted];
+
 /** The photo itself is in doubt, so a harmless answer from it can't be relied on. */
 export const doubted = (r) => Boolean(r.doubtSkin || r.shownAnyway);
 

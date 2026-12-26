@@ -4,6 +4,7 @@ import Layout from "../components/Layout.jsx";
 import GradcamPanel from "../components/GradcamPanel.jsx";
 import CareGuidance from "../components/CareGuidance.jsx";
 import DoctorSummary from "../components/DoctorSummary.jsx";
+import KnownCases from "../components/KnownCases.jsx";
 import ProbabilityBars from "../components/ProbabilityBars.jsx";
 import Section, { More } from "../components/Section.jsx";
 import SymptomPicker from "../components/SymptomPicker.jsx";
@@ -208,6 +209,7 @@ export default function Result() {
   const issues = result.quality?.issues ?? [];
   const reason = careReason(result);
   const warned = spotCare([result, ...earlier]);
+  const worstLevel = warned?.level ?? level; // an earlier warning about this spot still counts
 
   async function track() {
     const spotId = await trackSpot(result, REGIONS[result.region]?.label ?? UNNAMED);
@@ -275,6 +277,8 @@ export default function Result() {
           {statusOf(result) !== "blank" && (result.heatUrl || result.focus) && (
             <GradcamPanel photoUrl={result.photoUrl} imageUrl={result.photoUrl ?? result.imageUrl} focus={result.focus} cropUrl={result.cropUrl} heatUrl={result.heatUrl} />
           )}
+
+          {!group && statusOf(result) === "answer" && result.place && <KnownCases result={result} level={worstLevel} />}
 
           {!group && nTypes > 1 && !NO_SCORES.includes(statusOf(result)) && (
             <Section title="How the scores compare" why="These rank the possibilities against each other. They are not your chance of having something.">

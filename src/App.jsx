@@ -6,6 +6,7 @@ import Dashboard from "./pages/Dashboard.jsx";
 import Detect from "./pages/Detect.jsx";
 import Result from "./pages/Result.jsx";
 import Spot from "./pages/Spot.jsx";
+import Cases from "./pages/Cases.jsx";
 import About from "./pages/About.jsx";
 import NotFound from "./pages/NotFound.jsx";
 
@@ -19,6 +20,7 @@ export default function App() {
       <Route path="/detect" element={<Detect />} />
       <Route path="/result/:id" element={<Result />} />
       <Route path="/spot/:id" element={<Spot />} />
+      <Route path="/cases" element={<Cases />} />
       <Route path="/about" element={<About />} />
       <Route path="*" element={<NotFound />} />
     </Routes>

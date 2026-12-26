@@ -4,7 +4,8 @@ import DemoBadge from "./DemoBadge.jsx";
 import FooterNote from "./FooterNote.jsx";
 
 const navItems = [
-  { to: "/dashboard", label: "Your scans" },
+  { to: "/dashboard", label: "Your scans", short: "Scans" },
+  { to: "/cases", label: "Real cases", short: "Cases" },
   { to: "/about", label: "Accuracy" },
 ];
 
@@ -12,7 +13,7 @@ export default function Layout({ children, wide = false }) {
   return (
     <div className="flex min-h-screen flex-col">
       <header className="print:hidden sticky top-0 z-10 border-b border-line bg-surface/85 backdrop-blur">
-        <div className="mx-auto flex w-full max-w-6xl items-center gap-x-1 gap-y-2 px-4 sm:gap-x-6 py-3 sm:px-6">
+        <div className="mx-auto flex w-full max-w-6xl items-center gap-x-1 gap-y-2 max-[359px]:flex-wrap px-3 sm:gap-x-6 py-3 sm:px-6">
           <Link to="/" className="shrink-0 rounded-sm">
             <Logo compact />
           </Link>
@@ -22,22 +23,22 @@ export default function Layout({ children, wide = false }) {
                 key={item.to}
                 to={item.to}
                 className={({ isActive }) =>
-                  `flex min-h-11 items-center whitespace-nowrap rounded-md px-2.5 text-sm font-medium transition-colors ${
+                  `flex min-h-11 items-center whitespace-nowrap rounded-md px-2 text-sm sm:px-2.5 font-medium transition-colors ${
                     isActive
                       ? "bg-accent-wash text-accent-dark"
                       : "text-muted hover:bg-ground hover:text-ink"
                   }`
                 }
               >
-                {item.label}
+                {item.short ? <><span className="sm:hidden">{item.short}</span><span className="hidden sm:inline">{item.label}</span></> : item.label}
               </NavLink>
             ))}
           </nav>
-          <div className="ms-auto flex items-center gap-3">
+          <div className="ms-auto flex items-center gap-2 sm:gap-3">
             <DemoBadge />
             <Link
               to="/detect"
-              className="flex min-h-10 items-center whitespace-nowrap rounded-full bg-accent px-4 text-sm font-semibold text-on-accent hover:bg-accent-dark"
+              className="flex min-h-10 items-center whitespace-nowrap rounded-full bg-accent px-3.5 text-sm font-semibold sm:px-4 text-on-accent hover:bg-accent-dark"
             >
               New scan
             </Link>

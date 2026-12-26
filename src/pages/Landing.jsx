@@ -1,6 +1,8 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { Link } from "react-router-dom";
 import Logo from "../components/Logo.jsx";
+import CasesMap from "../components/CasesMap.jsx";
+import { GROUP, useCases } from "../components/KnownCases.jsx";
 import { PinnedBody } from "../components/BodyPins.jsx";
 import Relief from "../components/Relief.jsx";
 import FooterNote from "../components/FooterNote.jsx";
@@ -37,6 +39,9 @@ const FACTS = [
 export default function Landing() {
   const { mode } = useEngine();
   const [shown, setShown] = useState("melanoma");
+  const cases = useCases();
+  const [no3d, setNo3d] = useState(false);
+  const onFlat = useCallback(() => setNo3d(true), []);
   const result = examples[shown];
   const condition = CONDITIONS[result.predicted];
   const risk = Object.keys(result.triage).reduce((a, b) => (result.triage[b] > result.triage[a] ? b : a));
@@ -107,6 +112,20 @@ export default function Landing() {
               <p className="mt-2 text-xs text-muted">Real results on photos the model had never seen, from PAD-UFES-20 (CC BY 4.0).</p>
             </figcaption>
           </figure>
+        </section>
+
+        <section className="border-t border-line">
+          <div className="mx-auto grid w-full max-w-6xl items-center gap-x-10 gap-y-6 px-4 py-14 sm:px-6 md:grid-cols-[1fr_1.4fr]">
+            <div>
+              <h2 className="text-3xl font-extrabold tracking-tight sm:text-4xl">See it next to real cases</h2>
+              <p className="mt-4 max-w-md text-lg text-muted">Your photo is placed among {cases ? cases.cases.length : "hundreds of"} others with a known diagnosis. The more alike two look to the model, the closer they sit.</p>
+              <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-1 text-sm text-muted">
+                {Object.entries(GROUP).map(([id, g]) => <li key={id} className="flex items-center gap-2"><span aria-hidden="true" className={`size-2.5 rounded-full ${g.dot}`} />{g.label}</li>)}
+              </ul>
+              <Link to="/cases" className="mt-6 inline-flex min-h-11 items-center font-medium text-accent-dark hover:underline">Look through them, mistakes included</Link>
+            </div>
+            {!no3d && <CasesMap data={cases} onFlat={onFlat} controls={false} className="h-96 w-full sm:h-[32rem]" />}
+          </div>
         </section>
 
         <section className="border-t border-line bg-surface">

@@ -15,6 +15,8 @@ ap.add_argument("--n-derm", type=int, default=100)
 a = ap.parse_args()
 sys.path.insert(0, str(a.medai / "backend/src"))
 
+import numpy as np  # noqa: E402
+import onnxruntime as ort  # noqa: E402
 import torch  # noqa: E402
 from PIL import Image, ImageOps  # noqa: E402
 from demo.api import CODE  # noqa: E402
@@ -23,6 +25,18 @@ from data.labels import triage_of_type  # noqa: E402
 
 a.out.mkdir(parents=True, exist_ok=True)
 rows = []
+
+# The closest known cases, found in Python from the site's own model file and case list.
+site = pathlib.Path(__file__).resolve().parents[2]
+known = json.loads((site / "src/data/cases.json").read_text())
+near = np.array([c["near"] for c in known["cases"]])
+near /= np.linalg.norm(near, axis=1, keepdims=True)
+placer = ort.InferenceSession(str(site / "public/models/pad_ft_effb0_phoneaug.onnx"), providers=["CPUExecutionProvider"])
+
+
+def closest(x):
+    v = placer.run(["case"], {"image": x.reshape(1, *x.shape[-3:]).numpy()})[0][0][: known["dims"]]
+    return [int(i) for i in np.argsort(-(near @ (v / np.linalg.norm(v))), kind="stable")[: known["k"]]]
 
 
 def add(run, model, path, kind):
@@ -36,6 +50,7 @@ def add(run, model, path, kind):
     if alien and float(p.max()) < 0.5:
         status = "unfamiliar"
     rows.append({"file": path.name, "model": model, "kind": kind, "status": status, "ood": score,
+                 "closest": closest(x) if model == "phone" else None,
                  "probs": {CODE[n]: float(v) for n, v in zip(run.class_names, p)}})
 
 

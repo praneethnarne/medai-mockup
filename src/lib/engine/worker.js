@@ -102,6 +102,8 @@ async function predict({ file, model, base }, onProgress) {
     triage,
     probabilities: Object.fromEntries(meta.classes.map((c, i) => [c, probs[i]])),
     oodScore,
+    // Where this photo sits among the known cases (lib/cases.js); only the phone model has them.
+    place: out.case ? { model: meta.version, at: Array.from(out.case.data, (v) => +v.toFixed(4)) } : null,
     quality: photoQuality(rgba, width, height),
     photoUrl: await smallCopy(canvas),
     cropUrl: await toDataUrl(view, size, "image/jpeg"),
