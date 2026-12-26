@@ -46,9 +46,9 @@ export default function Spot() {
   const after = mine.find((s) => s.id === secondId) ?? mine[0];
 
   const picker = (name, value, onChange) => (
-    <label className="flex flex-1 flex-col gap-1 text-xs text-muted">
+    <label className="flex min-w-0 flex-1 flex-col gap-1 text-xs text-muted">
       {name}
-      <select value={value} onChange={(e) => onChange(e.target.value)} className="min-h-11 rounded-lg border border-line bg-ground px-3 text-sm text-ink">
+      <select value={value} onChange={(e) => onChange(e.target.value)} className="min-h-11 w-full rounded-lg border border-line bg-ground px-3 text-sm text-ink">
         {mine.map((s, i) => <option key={s.id} value={s.id}>{label(s)} (photo {mine.length - i})</option>)}
       </select>
     </label>
@@ -58,7 +58,7 @@ export default function Spot() {
     <Layout>
       <Link to="/dashboard" className="text-sm font-medium text-accent-dark hover:underline">Your scans</Link>
       <div className="mt-3 flex flex-wrap items-end justify-between gap-4">
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-1 basis-60">
           <h1 className="sr-only">{spot.name}</h1>
           <input
             aria-label="Name of this spot"
