@@ -8,6 +8,7 @@ import Result from "./pages/Result.jsx";
 import Spot from "./pages/Spot.jsx";
 import Cases from "./pages/Cases.jsx";
 import Inside from "./pages/Inside.jsx";
+import Present from "./pages/Present.jsx";
 import About from "./pages/About.jsx";
 import NotFound from "./pages/NotFound.jsx";
 import PageChange from "./components/PageChange.jsx";
@@ -25,6 +26,7 @@ export default function App() {
         <Route path="/spot/:id" element={<Spot />} />
         <Route path="/cases" element={<Cases />} />
         <Route path="/inside" element={<Inside />} />
+        <Route path="/present" element={<Present />} />
         <Route path="/about" element={<About />} />
         <Route path="*" element={<NotFound />} />
       </Routes>

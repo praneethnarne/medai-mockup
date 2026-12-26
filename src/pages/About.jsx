@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import Layout from "../components/Layout.jsx";
+import { Bar, Dots, GROUPS, SKIN } from "../components/Figures.jsx";
 import Section from "../components/Section.jsx";
 import e from "../data/evaluation.json";
 
@@ -7,50 +8,6 @@ const pct = (v) => `${Math.round(v * 100)}%`;
 const range = ([a, b]) => `${Math.round(a * 100)} to ${Math.round(b * 100)}%`;
 const mean = (a) => a.reduce((s, v) => s + v, 0) / a.length;
 const p = e.phone;
-
-const GROUPS = { benign: ["Harmless", "bg-accent"], indeterminate: ["Pre-cancer", "bg-prompt"], malignant: ["Cancer", "bg-urgent"] };
-
-// One dot per test photo, coloured by what the model called it.
-function Dots({ truth }) {
-  const row = p.confusion[p.groups.indexOf(truth)];
-  const total = row.reduce((a, b) => a + b, 0);
-  const order = [truth, ...["malignant", "indeterminate", "benign"].filter((g) => g !== truth)];
-  const count = (g) => row[p.groups.indexOf(g)];
-  const title = { malignant: `${total} photos of skin cancer`, indeterminate: `${total} photos of pre-cancer`, benign: `${total} photos of harmless spots` }[truth];
-  return (
-    <figure>
-      <figcaption className="text-sm font-semibold">{title}</figcaption>
-      <div aria-hidden="true" className="mt-2 flex flex-wrap gap-1">
-        {order.flatMap((g) => Array.from({ length: count(g) }, (_, i) => (
-          <span key={`${g}${i}`} className={`size-2.5 rounded-full ${GROUPS[g][1]}`} />
-        )))}
-      </div>
-      <p className="mt-2 text-sm text-muted">
-        {order.map((g, i) => (
-          <span key={g}>
-            {i > 0 && ", "}
-            <b className="font-semibold text-ink">{count(g)}</b> called {GROUPS[g][0].toLowerCase()}
-          </span>
-        ))}
-      </p>
-    </figure>
-  );
-}
-
-function Bar({ label, value, note }) {
-  return (
-    <div>
-      <div className="flex items-baseline justify-between gap-4 text-sm">
-        <span>{label}</span>
-        <span className="font-mono">{pct(value)}</span>
-      </div>
-      <div className="mt-1.5 h-2 rounded-full bg-routine-wash"><span className="block h-full rounded-full bg-accent" style={{ width: pct(value) }} /></div>
-      {note && <p className="mt-1 text-xs text-muted">{note}</p>}
-    </div>
-  );
-}
-
-const SKIN = { "I-II": "Lighter skin (types I to II)", "III-IV": "Medium skin (types III to IV)", "V-VI": "Darker skin (types V to VI)" };
 
 const kind = (type) => {
   const t = e.cancerTypes.find((c) => c.type === type);
@@ -67,7 +24,10 @@ export default function About() {
         On {p.n} phone photos it had never seen, it picked the right risk group {pct(p.accuracy)} of the time. It called {missed} of {cancers} cancers
         harmless. That is why it can't replace a doctor.
       </p>
-      <Link to="/inside" className="mt-2 inline-flex min-h-11 items-center font-medium text-accent-dark hover:underline">See how it works, step by step in 3D</Link>
+      <div className="mt-2 flex flex-wrap gap-x-8">
+        <Link to="/inside" className="inline-flex min-h-11 items-center font-medium text-accent-dark hover:underline">See how it works, step by step in 3D</Link>
+        <Link to="/present" className="inline-flex min-h-11 items-center font-medium text-accent-dark hover:underline">Show it as a talk</Link>
+      </div>
 
       <div className="mt-8 flex flex-col gap-5">
         <Section title="Every test photo, one dot each" why="The colour is what the model called it. All one colour would be perfect.">
