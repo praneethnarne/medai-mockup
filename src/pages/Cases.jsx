@@ -61,7 +61,6 @@ export default function Cases() {
   const [no3d, setNo3d] = useState(false);
   const gap = useRef(null);
   const card = useRef(null);
-  useEffect(() => { card.current?.scrollIntoView({ block: "nearest" }); }, [picked]); // on a short phone it opens past the edge
   const onFlat = useCallback(() => { setNo3d(true); setGrid(true); }, []);
 
   const scan = scans.find((s) => s.id === params.get("scan"));
@@ -71,6 +70,8 @@ export default function Cases() {
     const { ids, show, most } = compare(scan, data, answerRisk(scan), care);
     return show ? { at: onMap(scan.place.at, data), photo: scan.photoUrl ?? scan.cropUrl, near: ids, most } : null;
   }, [scan?.id, data, care]); // by id: a save in another tab reloads every scan, and the map shouldn't restart for that
+  // On a short phone the card opens past the edge. With your own photo the page stays put: your advice must not scroll away.
+  useEffect(() => { if (!you) card.current?.scrollIntoView({ block: "nearest" }); }, [picked, you]);
   const filter = choice === "near" && !you ? "all" : (choice ?? (you ? "near" : "all"));
   const shown = useMemo(() => {
     if (!data) return [];
