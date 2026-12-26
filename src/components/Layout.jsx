@@ -9,7 +9,8 @@ const navItems = [
   { to: "/about", label: "Accuracy" },
 ];
 
-export default function Layout({ children, wide = false }) {
+/** full: the page lays itself out from edge to edge, under the header. */
+export default function Layout({ children, wide = false, full = false }) {
   return (
     <div className="flex min-h-screen flex-col">
       <header className="print:hidden sticky top-0 z-10 border-b border-line bg-surface/85 backdrop-blur">
@@ -47,13 +48,13 @@ export default function Layout({ children, wide = false }) {
       </header>
 
       <main className="flex-1">
-        <div
+        {full ? children : <div
           className={`mx-auto w-full px-4 py-8 sm:px-6 sm:py-10 print:max-w-none print:p-0 ${
             wide ? "max-w-6xl" : "max-w-4xl"
           }`}
         >
           {children}
-        </div>
+        </div>}
       </main>
 
       <footer className="print:hidden border-t border-line bg-surface">

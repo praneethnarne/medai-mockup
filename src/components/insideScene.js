@@ -3,6 +3,7 @@ import {
   BoxGeometry, CanvasTexture, Color, DirectionalLight, Group, HemisphereLight, Mesh, MeshBasicMaterial,
   MeshStandardMaterial, PerspectiveCamera, PlaneGeometry, Scene, SRGBColorSpace, WebGLRenderer,
 } from "three";
+import gapView from "../lib/gapView.js";
 
 const SIDE = 1024; // pixels across a panel
 const BAR = { malignant: "#f97066", indeterminate: "#fdb022", benign: "#2dd4bf" };
@@ -48,10 +49,12 @@ function bars(scores) {
 }
 
 /**
+ * full: the scene is the whole window. The panels stand one behind another and you fly through them,
+ * beside the words or in `gap` on a phone.
  * photo, heat, sheet: image addresses. layers: how many rows of the sheet to use.
  * scores: [{ value, risk }] in the order the page lists them.
  */
-export async function createInside(canvas, { photo, heat, sheet, tile, layers, scores, step, still, onLost }) {
+export async function createInside(canvas, { photo, heat, sheet, tile, layers, scores, step, still, full = false, gap, onLost }) {
   const [photoImg, heatImg, sheetImg] = await Promise.all([photo, heat, sheet].map(loadImage));
   const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: "low-power" });
   const scene = new Scene();
@@ -71,9 +74,11 @@ export async function createInside(canvas, { photo, heat, sheet, tile, layers, s
     bars(scores),
   ];
   scene.add(...panels);
+  for (const p of panels) if (p.isMesh) renderer.initTexture(p.material.map); // now, so no step has to wait for it
   const paints = panels.map((p) => (p.isMesh ? [p.material] : p.children.map((c) => c.material)));
   const base = paints.map((list) => list.map((m) => (m.isMeshStandardMaterial ? m.color.clone() : new Color(1, 1, 1))));
 
+  const inGap = gapView(canvas, camera, gap, 1.12, 8);
   let at = step;
   let goal = step;
   let lean = 0; // how far a drag has turned the panel in front
@@ -82,6 +87,7 @@ export async function createInside(canvas, { photo, heat, sheet, tile, layers, s
 
   // The panel at the current step faces you; the others stand at an angle on either side.
   function place() {
+    if (full) return corridor();
     panels.forEach((p, i) => {
       const d = i - at;
       const near = Math.min(1, Math.abs(d));
@@ -94,14 +100,41 @@ export async function createInside(canvas, { photo, heat, sheet, tile, layers, s
     });
     renderer.render(scene, camera);
   }
+  let [looseX, looseY, gazeX, gazeY] = [0, 0, 0, 0]; // the pointer, and how far the view has followed it
+  function corridor() {
+    const sum = panels.length - 1;
+    const beside = canvas.clientWidth >= 1024;
+    panels.forEach((p, i) => {
+      const d = i - at; // ahead is above zero, passed is below
+      const ahead = Math.max(0, d);
+      p.position.set(ahead * (beside ? 0.95 : 0.34), ahead * (beside ? 0.16 : 0.1), d > 0 ? -d * 1.9 : -d * 3);
+      const front = 1 - Math.min(1, Math.abs(d));
+      p.rotation.y = -0.32 + lean * front + gazeX * 0.22 + (i === sum ? 0.5 * front : 0);
+      p.rotation.x = -gazeY * 0.14 + (i === sum ? 0.16 * front : 0);
+      const seen = d < 0 ? Math.max(0, 1 + d * 1.7) : Math.max(0, 1 - ahead * 0.21);
+      p.visible = seen > 0.01;
+      const light = 1 - 0.5 * Math.min(1, ahead);
+      paints[i].forEach((m, k) => {
+        m.opacity = seen;
+        m.color.copy(base[i][k]).multiplyScalar(light);
+      });
+      p.renderOrder = -d;
+    });
+    renderer.render(scene, camera);
+  }
   function frame(now) {
     raf = 0;
     const dt = Math.min(0.05, (now - (last || now)) / 1000);
     last = now;
     at += (goal - at) * (still ? 1 : Math.min(1, dt * 6));
     if (Math.abs(goal - at) < 0.002) at = goal;
+    const follow = still ? 1 : Math.min(1, dt * 5);
+    gazeX += (looseX - gazeX) * follow;
+    gazeY += (looseY - gazeY) * follow;
+    const settled = Math.abs(looseX - gazeX) + Math.abs(looseY - gazeY) < 0.002;
+    const moving = inGap.step(still ? 1 : Math.min(1, dt * 7));
     place();
-    if (at !== goal) ask();
+    if (at !== goal || !settled || moving) ask();
     else last = 0;
   }
   function ask() {
@@ -116,12 +149,20 @@ export async function createInside(canvas, { photo, heat, sheet, tile, layers, s
     camera.aspect = w / h;
     // The front panel always fits, with some of its neighbours showing.
     camera.position.set(0, 0.12, 1.22 / Math.tan((15 * Math.PI) / 180) / Math.min(1, (w / h) * 0.95));
+    if (full) {
+      camera.fov = 30;
+      camera.position.set(0, 0, 1.42 / Math.tan((15 * Math.PI) / 180) / Math.min(1, (w / h) * 0.62));
+      camera.setViewOffset(w, h, -w * 0.17, 0, w, h);
+      if (inGap.measure()) camera.position.z = 8;
+    }
     camera.lookAt(0, 0, 0);
     camera.updateProjectionMatrix();
     place();
+    if (full) ask();
   };
   const sizes = new ResizeObserver(resize);
   sizes.observe(canvas);
+  if (gap) sizes.observe(gap);
   const lost = (e) => {
     e.preventDefault();
     onLost?.();
@@ -133,6 +174,12 @@ export async function createInside(canvas, { photo, heat, sheet, tile, layers, s
     go(to) {
       goal = to;
       lean = 0;
+      ask();
+    },
+    /** Where the pointer is, from -1 to 1 each way. */
+    look(x, y) {
+      if (still) return;
+      [looseX, looseY] = [x, y];
       ask();
     },
     turn(by) {

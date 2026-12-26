@@ -5,6 +5,7 @@ import {
   LineSegments, LinearMipmapLinearFilter, Mesh, PerspectiveCamera, PlaneGeometry, Scene, ShaderMaterial, SRGBColorSpace,
   TextureLoader, Vector2, Vector3, WebGLRenderer, Group,
 } from "three";
+import gapView from "../lib/gapView.js";
 
 const RING = { malignant: "#f97066", indeterminate: "#fdb022", benign: "#2dd4bf", you: "#ffffff" };
 const GROUND = new Color("#05070a");
@@ -16,7 +17,7 @@ const vertexShader = `
   attribute vec3 at;
   attribute float cell;
   attribute vec3 ring;
-  attribute float look; // 0 faded, 1 normal, 2 picked
+  attribute float look; // 0 faded, 1 normal, 1.4 under the pointer, 2 picked
   uniform vec2 grid;
   uniform float size;
   varying vec2 vUv;
@@ -27,7 +28,7 @@ const vertexShader = `
   void main() {
     vec4 p = modelViewMatrix * vec4(at, 1.0);
     vDepth = -p.z;
-    float k = look < 0.5 ? 0.34 : look > 1.5 ? 1.9 : 1.0;
+    float k = look < 0.5 ? 0.34 : look > 1.5 ? 1.9 : look > 1.2 ? 1.4 : 1.0;
     p.xy += position.xy * size * k;
     if (look > 1.5) p.z += 0.12;
     gl_Position = projectionMatrix * p;
@@ -80,8 +81,9 @@ export function photos(map, grid, size, places, cells, rings) {
 
 /**
  * cases: [{ at, group }] in the order of the sheet. you: { at, photo, near: [positions] } or null.
+ * full: the scene is the whole window with words over it, so the cloud stands beside them, or in `gap` on a phone.
  */
-export async function createCases(canvas, { sheet, columns, cases, you, still, onLost }) {
+export async function createCases(canvas, { sheet, columns, cases, you, still, full = false, gap, onLost }) {
   const loader = new TextureLoader();
   const [map, mine] = await Promise.all([loader.loadAsync(sheet), you && loader.loadAsync(you.photo)]);
   const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: "low-power" });
@@ -119,13 +121,21 @@ export async function createCases(canvas, { sheet, columns, cases, you, still, o
   }
 
   let goal = distance;
+  let aim = null; // [yaw, pitch] it is turning to, to bring a picked case to the front
+  let spread = full && !still ? 0 : 1; // the photos fly out from the middle once
+  let under = null; // the case under the pointer
+  let base = null; // the looks asked for, without the pointer's
+  const inGap = gapView(canvas, camera, gap, 1, 3.4);
   let touched = still;
+  const facing = yaw;
+  let idle = 0; // seconds it has turned by itself
   let visible = true;
   let raf = 0;
   let last = 0;
 
   function draw() {
     world.rotation.set(pitch, yaw, 0, "XYZ");
+    world.scale.setScalar(Math.max(0.001, 1 - (1 - spread) ** 3));
     camera.position.set(0, 0, distance);
     renderer.render(scene, camera);
   }
@@ -133,11 +143,23 @@ export async function createCases(canvas, { sheet, columns, cases, you, still, o
     raf = 0;
     const dt = Math.min(0.05, (now - (last || now)) / 1000);
     last = now;
-    if (!touched) yaw += dt * 0.12;
+    if (!touched) {
+      idle += dt;
+      if (you && full) yaw = facing + Math.sin(idle * 0.5) * 0.16; // sways, so your photo stays in view
+      else yaw += dt * 0.12;
+    }
     distance += (goal - distance) * (still ? 1 : Math.min(1, dt * 7));
     if (Math.abs(goal - distance) < 0.003) distance = goal;
+    if (spread < 1) spread = Math.min(1, spread + dt / 1.3);
+    if (aim) {
+      const k = still ? 1 : Math.min(1, dt * 5);
+      yaw += (aim[0] - yaw) * k;
+      pitch += (aim[1] - pitch) * k;
+      if (Math.abs(aim[0] - yaw) + Math.abs(aim[1] - pitch) < 0.002) aim = null;
+    }
+    const moving = inGap.step(still ? 1 : Math.min(1, dt * 7));
     draw();
-    if (!touched || distance !== goal) ask();
+    if (!touched || distance !== goal || aim || spread < 1 || moving) ask();
     else last = 0;
   }
   function ask() {
@@ -151,12 +173,15 @@ export async function createCases(canvas, { sheet, columns, cases, you, still, o
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     camera.fov = w < h ? 2 * Math.atan(Math.tan((18 * Math.PI) / 180) * 1.12 * (h / w)) * (180 / Math.PI) : 36; // all of it fits across a phone
+    if (full) camera.setViewOffset(w, h, -w * 0.17, 0, w, h);
     camera.updateProjectionMatrix();
+    if (full) inGap.measure();
     draw();
     ask();
   };
   const sizes = new ResizeObserver(resize);
   sizes.observe(canvas);
+  if (gap) sizes.observe(gap);
   const seen = new IntersectionObserver(([e]) => {
     visible = e.isIntersecting;
     if (visible) return ask();
@@ -172,9 +197,39 @@ export async function createCases(canvas, { sheet, columns, cases, you, still, o
   canvas.addEventListener("webglcontextlost", lost);
   resize();
 
+  /** The front-most case at a point of the window that isn't faded, or null. */
+  function find(clientX, clientY) {
+    const box = canvas.getBoundingClientRect();
+    world.updateMatrixWorld();
+    const right = new Vector3();
+    let best = null;
+    let front = Infinity;
+    cases.forEach((c, i) => {
+      if (looks.array[i] === 0) return;
+      const p = world.localToWorld(new Vector3(...c.at));
+      const depth = distance - p.z;
+      if (depth < 0.1) return;
+      right.copy(p).setX(p.x + SIZE * (looks.array[i] === 2 ? 1.9 : 1)).project(camera);
+      p.project(camera);
+      const x = box.left + ((p.x + 1) / 2) * box.width;
+      const y = box.top + ((1 - p.y) / 2) * box.height;
+      const radius = Math.max(12, ((right.x - p.x) / 2) * box.width);
+      if (Math.hypot(x - clientX, y - clientY) <= radius && depth < front) [best, front] = [i, depth];
+    });
+    return best;
+  }
+  function paintLooks() {
+    if (!base) base = Array.from(looks.array);
+    looks.array.set(base);
+    if (under !== null && base[under] === 1) looks.array[under] = 1.4;
+    looks.needsUpdate = true;
+    ask();
+  }
+
   return {
     turn(dx, dy) {
       touched = true;
+      aim = null;
       yaw += dx;
       pitch = Math.min(1.4, Math.max(-1.4, pitch + dy));
       ask();
@@ -186,31 +241,35 @@ export async function createCases(canvas, { sheet, columns, cases, you, still, o
     },
     /** looks: for each case 0 faded, 1 normal, 2 picked. */
     show(list) {
-      looks.array.set(list);
-      looks.needsUpdate = true;
-      ask();
+      base = Array.from(list);
+      paintLooks();
     },
-    /** The front-most case under a tap that isn't faded, or null. */
+    /** The case under a tap, or null. */
     pick(clientX, clientY) {
       touched = true;
-      const box = canvas.getBoundingClientRect();
-      world.updateMatrixWorld();
-      const right = new Vector3();
-      let best = null;
-      let front = Infinity;
-      cases.forEach((c, i) => {
-        if (looks.array[i] === 0) return;
-        const p = world.localToWorld(new Vector3(...c.at));
-        const depth = distance - p.z;
-        if (depth < 0.1) return;
-        right.copy(p).setX(p.x + SIZE * (looks.array[i] === 2 ? 1.9 : 1)).project(camera);
-        p.project(camera);
-        const x = box.left + ((p.x + 1) / 2) * box.width;
-        const y = box.top + ((1 - p.y) / 2) * box.height;
-        const radius = Math.max(12, ((right.x - p.x) / 2) * box.width);
-        if (Math.hypot(x - clientX, y - clientY) <= radius && depth < front) [best, front] = [i, depth];
-      });
-      return best;
+      return find(clientX, clientY);
+    },
+    /** Lift the case under the pointer and say which it is. No position: none. */
+    hover(clientX, clientY) {
+      const next = clientX === undefined ? null : find(clientX, clientY);
+      if (next !== under) {
+        under = next;
+        paintLooks();
+      }
+      return under;
+    },
+    /** Turn a case to the front and move closer; null steps back again. */
+    focus(i) {
+      if (i === null) {
+        goal = 3.4;
+        return ask();
+      }
+      touched = true;
+      const [x, y, z] = cases[i].at;
+      const to = -Math.atan2(x, z);
+      aim = [yaw + Math.atan2(Math.sin(to - yaw), Math.cos(to - yaw)), Math.atan2(y, Math.hypot(x, z))];
+      goal = Math.max(NEAR, Math.hypot(x, y, z) + 1.9);
+      ask();
     },
     dispose() {
       cancelAnimationFrame(raf);
