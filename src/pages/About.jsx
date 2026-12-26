@@ -64,8 +64,8 @@ export default function About() {
         <Section title="It can miss a melanoma">
           <p className="max-w-2xl text-muted">
             It flagged {kind("basal_cell_carcinoma")} basal cell carcinomas, {kind("squamous_cell_carcinoma")} squamous cell carcinomas and {kind("melanoma")} melanomas.
-            But {melanomas.n} melanomas are too few to judge by. Five test models trained the same way called {e.melanomaFolds.calledHarmless} of {e.melanomaFolds.n} melanoma checks harmless
-            ({e.melanomaFolds.photos} photos, some checked by more than one), most of them "ordinary mole". A mole that is new, changing or unlike your others needs a doctor, whatever this says.
+            But {melanomas.n} melanomas are too few to judge by. Five test models trained the same way called {e.melanomaFolds.calledHarmless} of {e.melanomaFolds.n} melanomas harmless,
+            {e.melanomaFolds.saidSo} of them without saying they were unsure. A mole that is new, changing or unlike your others needs a doctor, whatever this says.
           </p>
         </Section>
 

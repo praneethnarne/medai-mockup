@@ -104,9 +104,9 @@
     }
   ],
   "melanomaFolds": {
-    "n": 44,
-    "photos": 29,
-    "calledHarmless": 14
+    "n": 52,
+    "calledHarmless": 17,
+    "saidSo": 14
   },
   "biopsied": {
     "n": 198,

@@ -13,7 +13,7 @@ g = load(f"{run}__skin_gate.json")
 tone = load(f"{run}__skin_gate_by_tone.json")["fitzpatrick17k_by_band"]
 kinds = load(f"{run}__pad_ufes_20_test__by_type.json")["by_type"]
 again = load(f"{run}__pad_ufes_20_test__retake.json")
-sisters = load("pad_cv_effb0__val_types.json")["by_type"]["melanoma"]
+sisters = load("pad_cv_effb0_pooled__by_type.json")["by_type"]["melanoma"]  # every melanoma, tested once by a model that never saw it
 how = load(f"{run}__pad_ufes_20_test__subgroups.json")["slices"]["diagnosis_method"]["histopathology"]
 settings = {"clinic": load(f"{run}__wrong_setting.json"), "phone": load("ham_effb0_colab__wrong_setting.json")}
 folds = [load(f"pad_cv_effb0_f{k}__pad_cv_f{k}_test__triage.json") for k in range(5)]
@@ -31,7 +31,7 @@ out = {
         "reliability": c["reliability_test"]["after"],
     },
     "cancerTypes": [{"type": k, "n": v["n"], "flagged": v["called"]["malignant"]} for k, v in kinds.items() if v["group"] == "malignant"],
-    "melanomaFolds": {"n": sisters["n"], "photos": sisters["distinct_photos"], "calledHarmless": sisters["called_group"]["benign"]},
+    "melanomaFolds": {"n": sisters["n"], "calledHarmless": sisters["called"]["benign"], "saidSo": sisters["answered_harmless"]},
     # Which test answers came from a biopsy. The rest were diagnosed by experts from the photo.
     "biopsied": {"n": how["n"], "cancers": how["n_malignant"], "preCancers": how["class_support"]["indeterminate"],
                  "preCancersCalled": dict(zip(t["class_names"], how["confusion_matrix"][1]))},

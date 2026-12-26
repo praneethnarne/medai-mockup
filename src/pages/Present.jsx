@@ -167,7 +167,7 @@ function Weak() {
         <div className="flex flex-col gap-8">
           <div>
             <h2 className="text-2xl font-bold sm:text-3xl">It can miss a melanoma</h2>
-            <p className="mt-3 text-xl text-muted">It flagged {melanoma.flagged} of {melanoma.n} in the test. But five models trained the same way called {e.melanomaFolds.calledHarmless} of {e.melanomaFolds.n} melanoma checks harmless.</p>
+            <p className="mt-3 text-xl text-muted">It flagged {melanoma.flagged} of {melanoma.n} in the test. But five models trained the same way called {e.melanomaFolds.calledHarmless} of {e.melanomaFolds.n} melanomas harmless.</p>
           </div>
           <div>
             <h2 className="text-2xl font-bold sm:text-3xl">A second photo can change the answer</h2>
