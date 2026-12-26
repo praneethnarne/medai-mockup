@@ -41,6 +41,7 @@ const fragmentShader = `
   uniform sampler2D map;
   uniform vec2 crop;
   uniform vec3 ground;
+  uniform float haze; // how far away photos start to fade
   varying vec2 vUv;
   varying vec2 vCorner;
   varying vec3 vRing;
@@ -52,12 +53,12 @@ const fragmentShader = `
     float edge = 1.0 - smoothstep(1.0 - soft, 1.0, r);
     if (edge < 0.02) discard;
     vec3 c = mix(texture2D(map, (vUv - 0.5) * crop + 0.5).rgb, vRing, smoothstep(0.84 - soft, 0.84, r));
-    c = mix(c, ground, vLook < 0.5 ? 0.78 : vLook > 1.5 ? 0.0 : clamp((vDepth - 2.6) * 0.3, 0.0, 0.62));
+    c = mix(c, ground, vLook < 0.5 ? 0.78 : vLook > 1.5 ? 0.0 : clamp((vDepth - haze) * 0.3, 0.0, 0.62));
     gl_FragColor = vec4(c, edge);
     #include <colorspace_fragment>
   }`;
 
-function photos(map, grid, size, places, cells, rings) {
+export function photos(map, grid, size, places, cells, rings) {
   const plane = new PlaneGeometry(2, 2);
   const g = new InstancedBufferGeometry();
   g.index = plane.index;
@@ -70,7 +71,7 @@ function photos(map, grid, size, places, cells, rings) {
   g.instanceCount = places.length;
   const m = new ShaderMaterial({
     vertexShader, fragmentShader, alphaToCoverage: true,
-    uniforms: { map: { value: map }, grid: { value: new Vector2(...grid) }, size: { value: size }, ground: { value: GROUND }, crop: { value: new Vector2(1, 1) } },
+    uniforms: { map: { value: map }, grid: { value: new Vector2(...grid) }, size: { value: size }, ground: { value: GROUND }, haze: { value: 2.6 }, crop: { value: new Vector2(1, 1) } },
   });
   const mesh = new Mesh(g, m);
   mesh.frustumCulled = false;

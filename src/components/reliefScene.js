@@ -6,8 +6,8 @@ import {
 } from "three";
 
 const N = 128; // squares along each side
-const BASE = 0.16; // thickness of the block where the model did not look
-const RISE = 0.62; // extra height where it looked most
+export const BASE = 0.16; // thickness of the block where the model did not look
+export const RISE = 0.62; // extra height where it looked most
 const TEXTURE = 512;
 
 const loadImage = (src) =>
@@ -19,7 +19,7 @@ const loadImage = (src) =>
   });
 
 /** Attention 0..1 on an (N+1)x(N+1) grid. heatPixels() stores it as alpha = value^0.7. */
-function heights(heat) {
+export function heights(heat) {
   const S = N + 1;
   const c = document.createElement("canvas");
   c.width = S;
@@ -31,7 +31,7 @@ function heights(heat) {
   return Float32Array.from({ length: S * S }, (_, i) => (px[i * 4 + 3] / 255) ** (1 / 0.7));
 }
 
-function block(h) {
+export function block(h) {
   const S = N + 1;
   const pos = [];
   const uv = [];
