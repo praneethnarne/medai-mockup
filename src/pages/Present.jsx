@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import sheet from "../assets/cases.webp";
 import CasesMap from "../components/CasesMap.jsx";
 import { Bar, Dots, GROUPS, SKIN } from "../components/Figures.jsx";
@@ -12,6 +12,7 @@ import inside from "../data/inside.json";
 import { cutOut, gotWrong } from "../lib/cases.js";
 import { onDeviceAvailable, predictOnDevice, preloadModel } from "../lib/onDevice.js";
 import { RISK_OF_TYPE } from "../lib/triage.js";
+import useEngine from "../lib/useLive.js";
 import { STEPS } from "./Inside.jsx";
 
 const p = e.phone;
@@ -26,12 +27,13 @@ const P = "max-w-2xl text-xl text-muted sm:text-2xl";
 const two = "grid w-full items-center gap-8 lg:grid-cols-[1fr_1.2fr] lg:gap-14";
 
 function Opening() {
+  const { mode } = useEngine();
   return (
     <div className={two}>
       <div>
         <p className="bg-gradient-to-r from-accent-dark to-sky-400 bg-clip-text text-5xl font-extrabold tracking-tight text-transparent sm:text-8xl">SpotScope</p>
         <h1 className={`mt-6 ${H}`}>A first check for a worrying skin spot</h1>
-        <p className={`mt-6 ${P}`}>It runs on your own device. The photo never leaves it.</p>
+        <p className={`mt-6 ${P}`}>{mode === "device" ? "It runs on your own device. The photo never leaves it." : "It says what the spot most likely is, and what to do next."}</p>
       </div>
       <Relief photo="/samples/melanoma_photo.jpg" heat="/samples/melanoma_heat.png" alt="A dark, uneven spot, raised where the model looked." />
     </div>
@@ -219,15 +221,29 @@ const SLIDES = [
 ];
 const STOPS = SLIDES.flatMap(({ parts = 1 }, slide) => Array.from({ length: parts }, (_, part) => ({ slide, part })));
 
+const stopFrom = (hash) => {
+  const n = Number(hash.slice(1));
+  return Number.isInteger(n) && n >= 1 && n <= STOPS.length ? n - 1 : 0;
+};
+
 const NEXT = ["ArrowRight", "PageDown", " "];
 const BACK = ["ArrowLeft", "PageUp"];
 const btn = "min-h-11 rounded-lg px-3 text-sm font-medium text-muted hover:bg-surface hover:text-ink disabled:opacity-40";
 
 /** The project as a talk. Arrow keys, space or a clicker move it on. */
 export default function Present() {
-  const [at, setAt] = useState(0);
+  // The place in the talk is in the address, so a reload or coming back from a demo keeps it.
+  const { hash } = useLocation();
+  const navigate = useNavigate();
+  const at = stopFrom(hash);
+  const here = useRef(at);
+  here.current = at;
   const main = useRef(null);
-  const move = useCallback((by) => setAt((n) => Math.min(STOPS.length - 1, Math.max(0, n + by))), []);
+  const move = useCallback((by) => {
+    const to = Math.min(STOPS.length - 1, Math.max(0, here.current + by));
+    here.current = to; // two quick presses count as two
+    navigate(`#${to + 1}`, { replace: true });
+  }, [navigate]);
   const { slide, part } = STOPS[at];
   const { id, Slide } = SLIDES[slide];
 
@@ -252,7 +268,8 @@ export default function Present() {
   useEffect(() => () => { if (document.fullscreenElement) document.exitFullscreen(); }, []);
 
   return (
-    <div className="flex h-dvh flex-col bg-ground">
+    // A mouse click leaves the focus on a button, and space would then press it again.
+    <div className="flex h-dvh flex-col bg-ground" onClick={(ev) => ev.detail > 0 && document.activeElement?.matches("button") && document.activeElement.blur()}>
       <main
         ref={main}
         // After the slider is dragged with a mouse, the arrow keys go back to moving the talk.
