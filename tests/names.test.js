@@ -11,7 +11,7 @@ const traverse = require("@babel/traverse").default;
 const src = new URL("../src/", import.meta.url);
 
 test("every name used in src/ is defined or belongs to the browser", () => {
-  const browser = new Set(["caches", "Cache", "OffscreenCanvas", "Worker", "self", "window", "document", "navigator", "localStorage", "sessionStorage", "indexedDB", "BroadcastChannel", "createImageBitmap", "requestAnimationFrame", "cancelAnimationFrame", "ResizeObserver", "IntersectionObserver", "FileReader", "Image", "IDBKeyRange", "history", "location", "matchMedia", "ImageData", "HTMLElement", "File"]);
+  const browser = new Set(["__BUILD__", "caches", "Cache", "OffscreenCanvas", "Worker", "self", "window", "document", "navigator", "localStorage", "sessionStorage", "indexedDB", "BroadcastChannel", "createImageBitmap", "requestAnimationFrame", "cancelAnimationFrame", "ResizeObserver", "IntersectionObserver", "FileReader", "Image", "IDBKeyRange", "history", "location", "matchMedia", "ImageData", "HTMLElement", "File"]);
   const bad = [];
   for (const file of readdirSync(src, { recursive: true }).filter((f) => /\.jsx?$/.test(f))) {
     const ast = parse(readFileSync(new URL(file, src), "utf8"), { sourceType: "module", plugins: ["jsx"] });

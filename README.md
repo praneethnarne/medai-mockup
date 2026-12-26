@@ -14,15 +14,20 @@ npm run dev        # http://localhost:5180
 
 ### Publish it
 
-Live at https://praneethnarne.github.io/medai-mockup/. To update it, commit, then run `tools/publish.sh`
-on a computer that has the model files. It builds here and replaces the `gh-pages` branch, which holds
-the built site and the two models. Don't let a host build from this branch: it would have no models.
+Live at https://praneethnarne.github.io/medai-mockup/. To update it, commit, then run `sh tools/publish.sh`.
+It runs every test, builds here, checks the build in a real Chrome, adds it to the `gh-pages` branch and
+checks the live site too. Don't let a host build from this branch: it would have no models.
+
+To undo a release, `sh tools/rollback.sh` lists the published versions and `sh tools/rollback.sh <version>`
+puts one back. `/version.json` says which source commit and models are live.
 
 ### Get the model files
 
 The two `.onnx` files (11 MB each) are **not on the source branches**, because their weights come partly from
 photos licensed CC BY-NC. Without them the site still opens, but it says "Simulation" on every
-screen and its results are made up. To create them, from a `medai` checkout that has the trained runs:
+screen and its results are made up. To get the published ones, run `sh tools/get-models.sh`.
+
+To make them again, from a `medai` checkout that has the trained runs:
 
 ```bash
 # needs medai PRs 72 and 74 merged
@@ -37,6 +42,8 @@ python backend/src/eval/wrong_setting.py --write \
   --onnx ../medai-mockup/public/models/pad_ft_effb0_phoneaug.onnx
 python backend/src/eval/wrong_setting.py --write --model-for clinic \
   --onnx ../medai-mockup/public/models/ham_effb0_colab.onnx
+# then, here: the known answers each device must get right before the model may be used
+python tools/selfcheck.py
 ```
 
 Tested in Chrome and in Safari's engine on a Mac (`tools/safari/drive.swift`). Not on a real phone, and not in Firefox.
@@ -69,7 +76,17 @@ Tested in Chrome and in Safari's engine on a Mac (`tools/safari/drive.swift`). N
 - **Shows its own test results**, weak spots included, on `/about`.
 
 Scans are deleted when the tab closes unless "Keep my scans on this device" is on. They can be saved
-to a file and added on another device (`src/lib/backup.js`); the file isn't encrypted.
+to a file and added on another device (`src/lib/backup.js`), encrypted if you give a password.
+
+## Safety and privacy, enforced and tested
+
+- **The photo can't leave.** The published build tells the browser to refuse any request to another
+  address (`POLICY` in `vite.config.js`), from the page and from the worker that runs the model. It
+  therefore can't use a model server; a plain `npm run build` can.
+- **The model proves itself first.** On each device it scores a known picture. If the scores are off
+  by more than 0.01 from the same file in Python, it gives no answers there (`src/lib/engine/selfCheck.js`).
+- **Every result says what made it:** the model file's fingerprint and the site's commit, under
+  Technical details and on the page for the doctor.
 
 ## Where things are
 
@@ -90,9 +107,12 @@ to a file and added on another device (`src/lib/backup.js`); the file isn't encr
 ## Check it
 
 ```bash
-npm test
-npm run build
+npm test              # the parts
+npm run build:pages   # the site as published
+npm run check         # the whole of it in a real Chrome: every page, a scan, privacy, offline
 ```
+
+GitHub runs all of this on every push (`.github/workflows/site.yml`).
 
 After changing the model or anything in `src/lib/engine/`, repeat the browser comparison: make a
 folder with `tools/parity/reference.py`, start the dev server with `PARITY_DIR` set to it, open
@@ -103,7 +123,7 @@ figures with `python src/data/build_evaluation.py ../medai` (needs medai PRs 72 
 
 Start `python backend/src/demo/app.py --run pad_ft_effb0_phoneaug` in `medai`, then paste its address
 under "Model server" on the scan page. Photos are then sent to that server. A link with `?api=<address>`
-asks first.
+asks first. The published site has this turned off.
 
 ## Known limits
 

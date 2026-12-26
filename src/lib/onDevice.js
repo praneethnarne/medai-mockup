@@ -2,6 +2,7 @@
 
 import { modelHere } from "./engine/available.js";
 import { CACHE, isKept } from "./engine/modelStore.js";
+import workerUrl from "./engine/worker.js?worker&url";
 
 export const MODELS = { phone: "pad_ft_effb0_phoneaug", dermatoscope: "ham_effb0_colab" };
 const BASE = `${import.meta.env.BASE_URL}models/`;
@@ -14,7 +15,10 @@ function call(message, onProgress) {
   if (typeof OffscreenCanvas === "undefined" || typeof Worker === "undefined")
     return Promise.reject(new Error("This browser is too old to run the model. Update it, or open this page in a newer one."));
   if (!worker) {
-    worker = new Worker(new URL("./engine/worker.js", import.meta.url), { type: "module" });
+    // Started through a blob: such a worker keeps this page's security policy, so it can't send a photo
+    // anywhere either. A worker started from its own address would have no policy at all on GitHub Pages.
+    const start = URL.createObjectURL(new Blob([`import ${JSON.stringify(new URL(workerUrl, window.location.href).href)};`], { type: "text/javascript" }));
+    worker = new Worker(start, { type: "module" });
     worker.onmessage = ({ data }) => {
       const job = waiting.get(data.id);
       if (!job) return;

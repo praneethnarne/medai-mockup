@@ -6,8 +6,9 @@ import wasmUrl from "onnxruntime-web/ort-wasm-simd-threaded.wasm?url";
 import { decide } from "./decide.js";
 import { greyDetail, heatPixels, photoQuality, resizeAndCrop, toTensor } from "./image.js";
 import { CACHE, shareModel, storeModel } from "./modelStore.js";
+import { FAILED, agrees, pictureFor } from "./selfCheck.js";
 
-ort.env.wasm.wasmPaths = { wasm: wasmUrl };
+ort.env.wasm.wasmPaths = { wasm: new URL(wasmUrl, import.meta.url).href }; // in full: this worker is started from a blob, which has no address
 ort.env.wasm.numThreads = 1; // more needs special server headers; one is fast enough here
 
 const MAX_SIDE = 4096; // beyond this phones run out of canvas memory
@@ -20,7 +21,13 @@ function load(name, base, onProgress) {
     const job = (async () => {
       const { meta, bytes } = await shareModel(`${base}${name}`, onProgress, await openCache());
       const session = await ort.InferenceSession.create(bytes, { executionProviders: ["wasm"] });
-      return { meta, session };
+      const size = meta.imageSize;
+      const known = pictureFor(meta.version, size);
+      if (known) {
+        const image = new ort.Tensor("float32", toTensor(known, size, meta.mean, meta.std), [1, 3, size, size]);
+        if (!agrees(Array.from((await session.run({ image })).probs.data), meta.version)) throw new Error(FAILED);
+      }
+      return { meta, session, checked: Boolean(known) };
     })();
     job.catch(() => sessions.delete(name)); // allow another try after a failed download
     sessions.set(name, job);
@@ -69,7 +76,7 @@ async function toDataUrl(pixels, size, type) {
 }
 
 async function predict({ file, model, base }, onProgress) {
-  const { meta, session } = await load(model, base, onProgress);
+  const { meta, session, checked } = await load(model, base, onProgress);
   const started = performance.now();
   const { rgba, width, height, canvas } = await decode(file);
   const size = meta.imageSize;
@@ -92,6 +99,8 @@ async function predict({ file, model, base }, onProgress) {
     simulated: false,
     onDevice: true,
     model: meta.run,
+    modelVersion: meta.version,
+    selfChecked: checked,
     calibrated: meta.calibrated,
     threshold: meta.threshold,
     kind: null,

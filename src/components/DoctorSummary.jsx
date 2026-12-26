@@ -1,6 +1,6 @@
 import { REGIONS } from "../data/bodyRegions.js";
 import { DISCLAIMER, TRIAGE, clinicalName } from "../data/conditions.js";
-import { SYMPTOMS, barFor, careLevel, isGroupAnswer, statusOf, titleOf } from "../lib/triage.js";
+import { SYMPTOMS, barFor, careLevel, isGroupAnswer, statusOf, titleOf, versionOf } from "../lib/triage.js";
 import evaluation from "../data/evaluation.json";
 
 const pct = (v) => `${Math.round(v * 100)}%`;
@@ -84,6 +84,7 @@ export default function DoctorSummary({ result, spot, earlier = [], warned = nul
 
       <footer className="mt-5 border-t border-black pt-2 text-[9pt]">
         <p>{DISCLAIMER}</p>
+        {versionOf(result) && <p>{versionOf(result)}.</p>}
         {result.source !== "dermatoscope" && result.simulated === false && (
           <p>
             Tested on {e.n} phone photos it had not seen: right risk group {pct(e.accuracy)} of the time; flagged{" "}

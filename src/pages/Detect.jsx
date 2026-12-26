@@ -7,6 +7,7 @@ import { REGIONS } from "../data/bodyRegions.js";
 import AnalysingState from "../components/AnalysingState.jsx";
 import ServerSettings from "../components/ServerSettings.jsx";
 import SymptomPicker from "../components/SymptomPicker.jsx";
+import { LOCKED } from "../lib/build.js";
 import { getOfferedServer, runPrediction, setServerUrl } from "../lib/predict.js";
 import { preloadModel } from "../lib/onDevice.js";
 import useEngine from "../lib/useLive.js";
@@ -328,7 +329,7 @@ export default function Detect() {
             </div>
           </fieldset>
 
-          <ServerSettings mode={mode} serverUrl={serverUrl} forceLow={forceLow} onForceLow={setForceLow} />
+          {!LOCKED && <ServerSettings mode={mode} serverUrl={serverUrl} forceLow={forceLow} onForceLow={setForceLow} />}
         </div>
       </div>
 

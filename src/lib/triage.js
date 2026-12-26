@@ -39,6 +39,9 @@ export const warningSigns = (symptoms) =>
  */
 export const HARMLESS_BAR = 0.8;
 
+/** Exactly what gave a result: the model file and the copy of the site. Older results don't say. */
+export const versionOf = (r) => [r.modelVersion && `Model version ${r.modelVersion}`, r.site && `site version ${r.site}`].filter(Boolean).join(", ");
+
 /** The score this result needs before it counts as an answer. */
 export function barFor(r) {
   const own = r.threshold ?? 0;

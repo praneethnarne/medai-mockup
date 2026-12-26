@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { backupText, readBackup } from "../src/lib/backup.js";
+import { backupText, isLocked, lock, readBackup, unlock } from "../src/lib/backup.js";
 
 const PHOTO = "data:image/jpeg;base64,AAAA";
 const scan = (id, more = {}) => ({
@@ -55,4 +55,24 @@ test("made-up results and unusual photo types come back too", () => {
   const simulated = scan("demo-abc", { simulated: true, triage: undefined, cropUrl: undefined, photoUrl: "data:image/heic;base64,AAAA" });
   const out = read([JSON.parse(JSON.stringify(simulated))]);
   assert.deepEqual([out.scans.length, out.unreadable], [1, 0]);
+});
+
+test("a protected copy opens with its password and shows nothing without it", async () => {
+  const text = backupText({ scans: [scan("a", { note: "caf\u00e9 \u0c2e\u0c1a\u0c4d\u0c1a" })], spots: [spot("s1")] });
+  const file = await lock(text, "correct horse");
+  assert.equal(isLocked(file), true);
+  assert.equal(isLocked(text), false);
+  assert.ok(!file.includes(PHOTO) && !file.includes("chest"));
+  assert.equal(await unlock(file, "correct horse"), text);
+  assert.notEqual(file, await lock(text, "correct horse")); // a new salt every time
+  await assert.rejects(unlock(file, "Correct horse"), /password doesn't open/);
+});
+
+test("a protected copy that was changed or cut short is refused", async () => {
+  const file = JSON.parse(await lock("{}", "correct horse"));
+  const flipped = (file.data[0] === "A" ? "B" : "A") + file.data.slice(1);
+  await assert.rejects(unlock(JSON.stringify({ ...file, data: flipped }), "correct horse"), /password doesn't open/);
+  await assert.rejects(unlock(JSON.stringify({ ...file, rounds: 1e12 }), "correct horse"), /password doesn't open/); // would freeze the page
+  await assert.rejects(unlock(JSON.stringify({ ...file, locked: 2 }), "correct horse"), /newer version/);
+  assert.throws(() => readBackup(JSON.stringify(file), none), /isn't a SpotScope copy/);
 });

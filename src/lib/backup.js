@@ -29,6 +29,55 @@ const isSpot = (s) => isRow(s) && typeof s.name === "string" && s.name.length <=
 export const backupText = ({ scans, spots }, now = new Date()) =>
   JSON.stringify({ app: APP, version: VERSION, savedAt: now.toISOString(), scans, spots });
 
+// With a password the whole copy is encrypted (AES-256-GCM), with a key made slowly from the password
+// (PBKDF2) so that guessing is slow too. Nobody can open it without the password, us included.
+const ROUNDS = 600_000;
+const toText = (bytes) => {
+  let s = "";
+  for (let i = 0; i < bytes.length; i += 8192) s += String.fromCharCode(...bytes.subarray(i, i + 8192));
+  return btoa(s);
+};
+const toBytes = (text) => Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
+
+async function keyFrom(password, salt, rounds) {
+  const raw = await crypto.subtle.importKey("raw", new TextEncoder().encode(password.normalize("NFKC")), "PBKDF2", false, ["deriveKey"]);
+  return crypto.subtle.deriveKey({ name: "PBKDF2", hash: "SHA-256", salt, iterations: rounds }, raw, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+}
+
+export const canLock = () => Boolean(globalThis.crypto?.subtle); // not on plain http addresses
+
+export async function lock(text, password) {
+  const [salt, iv] = [16, 12].map((n) => crypto.getRandomValues(new Uint8Array(n)));
+  const data = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, await keyFrom(password, salt, ROUNDS), new TextEncoder().encode(text));
+  return JSON.stringify({ app: APP, locked: 1, rounds: ROUNDS, salt: toText(salt), iv: toText(iv), data: toText(new Uint8Array(data)) });
+}
+
+const parsed = (text) => {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return null;
+  }
+};
+export const isLocked = (text) => {
+  const file = parsed(text);
+  return file?.app === APP && file.locked != null;
+};
+
+/** The copy inside a locked file. @throws Error with a message for the person */
+export async function unlock(text, password) {
+  const file = parsed(text);
+  if (file.locked !== 1) throw new Error("This copy was made by a newer version of SpotScope. Reload this page and try again.");
+  if (!canLock()) throw new Error("This page can't open protected copies. Use the site's https address.");
+  try {
+    if (!(file.rounds >= 1 && file.rounds <= 10_000_000)) throw new Error();
+    const key = await keyFrom(password, toBytes(file.salt), file.rounds);
+    return new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: toBytes(file.iv) }, key, toBytes(file.data)));
+  } catch {
+    throw new Error("That password doesn't open this file. If you're sure it's right, the file is damaged.");
+  }
+}
+
 /**
  * What a saved file would add to what is here. Nothing already here is changed or removed.
  * @returns {{ scans, spots, already: number, unreadable: number }}

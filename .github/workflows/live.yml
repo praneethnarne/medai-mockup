@@ -1,0 +1,19 @@
+# Once a day: does the published site still open, and does its model still answer correctly?
+# GitHub emails the owner when this fails. It only runs once this file is on the main branch.
+name: live site
+on:
+  schedule:
+    - cron: "30 2 * * *" # 08:00 in India
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node tests/browser/check.mjs https://praneethnarne.github.io/medai-mockup/

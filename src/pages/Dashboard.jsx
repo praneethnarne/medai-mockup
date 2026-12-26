@@ -4,7 +4,7 @@ import BodyPins from "../components/BodyPins.jsx";
 import Layout from "../components/Layout.jsx";
 import ScanCard from "../components/ScanCard.jsx";
 import TriageBadge from "../components/TriageBadge.jsx";
-import { backupText, readBackup } from "../lib/backup.js";
+import { backupText, canLock, isLocked, lock, readBackup, unlock } from "../lib/backup.js";
 import download from "../lib/download.js";
 import { NO_ROOM, addRows, deleteEverything, setKeep, useStore } from "../lib/store.js";
 import { placesOf } from "../lib/places.js";
@@ -31,11 +31,78 @@ function SpotCard({ spot, scans }) {
   );
 }
 
+const field = "min-h-11 w-full rounded-lg border border-line bg-ground px-3 text-sm";
+const plain = "min-h-11 rounded-lg border border-line px-4 text-sm font-medium hover:bg-surface";
+const main = "min-h-11 rounded-lg bg-accent px-5 text-sm font-semibold text-on-accent hover:bg-accent-dark disabled:opacity-60";
+
+/** Saving a copy: with a password, or without after being told what that means. */
+function SaveCopy({ onSave, onClose }) {
+  const [password, setPassword] = useState("");
+  const [again, setAgain] = useState("");
+  const [busy, setBusy] = useState(false);
+  const problem = password.length < 8 ? "Use at least 8 characters." : password !== again ? "The two passwords aren't the same yet." : null;
+  return (
+    <form
+      className="mt-3 flex max-w-md flex-col gap-3 rounded-xl border border-line bg-surface p-4"
+      onSubmit={async (e) => {
+        e.preventDefault();
+        if (problem) return;
+        setBusy(true);
+        await onSave(password);
+      }}
+    >
+      <label className="text-sm font-medium">
+        Password for this file
+        <input type="password" autoComplete="new-password" autoFocus value={password} onChange={(e) => setPassword(e.target.value)} className={`mt-1 ${field}`} />
+      </label>
+      <label className="text-sm font-medium">
+        The same password again
+        <input type="password" autoComplete="new-password" value={again} onChange={(e) => setAgain(e.target.value)} className={`mt-1 ${field}`} />
+      </label>
+      <p className="text-sm text-muted" aria-live="polite">
+        {(password && problem) || "Without the password nobody can open the file, and we can't recover it for you."}
+      </p>
+      <div className="flex flex-wrap gap-3">
+        <button type="submit" disabled={busy || Boolean(problem)} className={main}>{busy ? "Saving…" : "Save protected copy"}</button>
+        <button type="button" onClick={() => onSave(null)} className={plain}>Save without a password</button>
+        <button type="button" onClick={onClose} className="min-h-11 px-3 text-sm text-muted hover:text-ink">Cancel</button>
+      </div>
+    </form>
+  );
+}
+
+function OpenCopy({ onOpen, onClose }) {
+  const [password, setPassword] = useState("");
+  const [busy, setBusy] = useState(false);
+  return (
+    <form
+      className="mt-3 flex max-w-md flex-col gap-3 rounded-xl border border-line bg-surface p-4"
+      onSubmit={async (e) => {
+        e.preventDefault();
+        setBusy(true);
+        await onOpen(password);
+        setBusy(false);
+      }}
+    >
+      <label className="text-sm font-medium">
+        This file is protected. Its password
+        <input type="password" autoComplete="off" autoFocus value={password} onChange={(e) => setPassword(e.target.value)} className={`mt-1 ${field}`} />
+      </label>
+      <div className="flex flex-wrap gap-3">
+        <button type="submit" disabled={busy || !password} className={main}>{busy ? "Opening…" : "Open"}</button>
+        <button type="button" onClick={onClose} className="min-h-11 px-3 text-sm text-muted hover:text-ink">Cancel</button>
+      </div>
+    </form>
+  );
+}
+
 export default function Dashboard() {
   const { scans, spots, keep, ready, saveFailed } = useStore();
   const [confirming, setConfirming] = useState(false);
   const [problem, setProblem] = useState(null);
   const [restored, setRestored] = useState(null);
+  const [saving, setSaving] = useState(false);
+  const [locked, setLocked] = useState(null); // the text of a protected file waiting for its password
   const fileRef = useRef(null);
   if (!ready) return <Layout wide />;
 
@@ -48,12 +115,36 @@ export default function Dashboard() {
     }
   }
 
-  async function restore(file) {
+  async function save(password) {
+    const text = backupText({ scans, spots });
+    download(`spotscope-${isoDay(new Date())}.json`, "application/json", password ? await lock(text, password) : text);
+    setSaving(false);
+  }
+
+  async function pick(file) {
     if (!file) return;
     setProblem(null);
     setRestored(null);
+    setLocked(null);
+    const text = await file.text();
+    if (isLocked(text)) setLocked(text);
+    else await restore(text);
+  }
+
+  async function open(password) {
+    setProblem(null);
     try {
-      const found = readBackup(await file.text(), { scans, spots });
+      const text = await unlock(locked, password);
+      setLocked(null);
+      await restore(text);
+    } catch (e) {
+      setProblem(e.message);
+    }
+  }
+
+  async function restore(text) {
+    try {
+      const found = readBackup(text, { scans, spots });
       if (found.scans.length || found.spots.length) {
         await addRows(found).catch(() => {
           throw new Error("There isn't enough room for this copy, so nothing was added. Turning on Keep my scans gives more room.");
@@ -121,7 +212,7 @@ export default function Dashboard() {
           {scans.length > 0 && (
             <button
               type="button"
-              onClick={() => download(`spotscope-${isoDay(new Date())}.json`, "application/json", backupText({ scans, spots }))}
+              onClick={() => (canLock() ? setSaving(true) : save(null))}
               className="min-h-11 rounded-lg border border-line px-4 text-sm font-medium hover:bg-surface"
             >
               Save a copy to a file
@@ -138,12 +229,14 @@ export default function Dashboard() {
             tabIndex={-1}
             aria-label="Saved copy of your scans"
             onChange={(e) => {
-              restore(e.target.files?.[0]);
+              pick(e.target.files?.[0]);
               e.target.value = "";
             }}
           />
         </div>
-        <p className="mt-2 max-w-xl text-sm text-muted">Use a file to move your scans to another device or browser. It holds your photos and anyone who has it can open them.</p>
+        {saving && <SaveCopy onSave={save} onClose={() => setSaving(false)} />}
+        {locked && <OpenCopy onOpen={open} onClose={() => setLocked(null)} />}
+        <p className="mt-2 max-w-xl text-sm text-muted">Use a file to move your scans to another device or browser. It holds your photos: without a password, anyone who has the file can see them.</p>
         {restored && <p role="status" className="mt-2 text-sm font-medium">{restored}</p>}
         {(problem || saveFailed) && (
           <p role="alert" className="mt-2 text-sm text-urgent">

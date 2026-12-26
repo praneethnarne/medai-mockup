@@ -9,7 +9,7 @@
 //    presented as conditional, not as a verdict.
 
 export const DISCLAIMER =
-  "SpotScope is a first check, not a diagnosis. Only a qualified doctor can actually diagnose a skin condition.";
+  "SpotScope is a student research project, not an approved medical device. It gives a first check, not a diagnosis: only a doctor can diagnose a skin condition.";
 
 export const TRIAGE = {
   urgent: {

@@ -16,7 +16,7 @@ import { EMERGENCY, GROUPS } from "../data/groups.js";
 import { predictOnDevice } from "../lib/onDevice.js";
 import { NO_ROOM, deleteScan, originalOf, trackSpot, updateScan, useStore } from "../lib/store.js";
 import { UNNAMED } from "../lib/places.js";
-import { barFor, careLevel, doubted, isGroupAnswer, riskOverridesType, spotCare, statusOf, titleOf, topRisk, warningSigns } from "../lib/triage.js";
+import { barFor, careLevel, doubted, isGroupAnswer, riskOverridesType, spotCare, statusOf, titleOf, topRisk, versionOf, warningSigns } from "../lib/triage.js";
 
 const lower = (s) => s[0].toLowerCase() + s.slice(1);
 const whole = (v) => `${Math.round(v * 100)}%`;
@@ -398,7 +398,9 @@ export default function Result() {
               <p>
                 {live ? `Trained model ${result.model}, ${result.onDevice ? "run on this device" : "run on a model server"}` : "Simulation"}
                 {result.inferenceMs ? `, ${result.inferenceMs} ms` : ""}. {live && (result.calibrated ? "Calibrated." : "Not calibrated.")}
+                {result.selfChecked && " It scored a known picture correctly on this device first."}
               </p>
+              {versionOf(result) && <p>{versionOf(result)}. Mention this if you report a problem.</p>}
               {live && result.source !== "dermatoscope" && <BodySite region={result.region} />}
               <p><Link to="/about" className="text-accent-dark underline">How accurate is it?</Link></p>
             </div>

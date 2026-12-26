@@ -7,6 +7,7 @@
 // Every screen says which one produced the result.
 
 import { runPrediction as runSimulated } from "./mockPredict.js";
+import { BUILD, LOCKED } from "./build.js";
 import { onDeviceAvailable, predictOnDevice } from "./onDevice.js";
 
 const KEY = "medai.api";
@@ -21,6 +22,7 @@ function clean(url) {
 }
 
 export function getServerUrl() {
+  if (LOCKED) return "";
   try {
     const saved = localStorage.getItem(KEY);
     if (saved) return saved;
@@ -33,6 +35,7 @@ export function getServerUrl() {
 // A link can carry ?api=<server>. Following a link must not quietly send someone's skin photos
 // to a server they have never heard of, so the address is only offered: the visitor accepts it.
 export function getOfferedServer() {
+  if (LOCKED) return "";
   try {
     const url = clean(new URLSearchParams(window.location.search).get("api"));
     return url && url !== getServerUrl() && URL.canParse(url) ? url : "";
@@ -103,5 +106,5 @@ export async function runPrediction(file, options = {}) {
     const sim = await runSimulated(file, options);
     result = { ...sim, status: sim.lowConfidence ? "unsure" : "answer", threshold: 0.6 };
   }
-  return { ...result, mode, source, createdAt: new Date().toISOString() };
+  return { ...result, mode, source, site: BUILD, createdAt: new Date().toISOString() };
 }
