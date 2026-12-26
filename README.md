@@ -80,9 +80,10 @@ to a file and added on another device (`src/lib/backup.js`), encrypted if you gi
 
 ## Safety and privacy, enforced and tested
 
-- **The photo can't leave.** The published build tells the browser to refuse any request to another
-  address (`POLICY` in `vite.config.js`), from the page and from the worker that runs the model. It
-  therefore can't use a model server; a plain `npm run build` can.
+- **The photo stays on the device.** Nothing in the code sends it. As a second lock, the published build tells
+  the browser to refuse requests to other addresses (`POLICY` in `vite.config.js`), from the page and from the
+  worker that runs the model. It therefore can't use a model server; a plain `npm run build` can. What this
+  doesn't stop: a link that opens another page with data in its address, or changed code in `sw.js`.
 - **The model proves itself first.** On each device it scores a known picture. If the scores are off
   by more than 0.01 from the same file in Python, it gives no answers there (`src/lib/engine/selfCheck.js`).
 - **Every result says what made it:** the model file's fingerprint and the site's commit, under

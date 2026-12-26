@@ -23,7 +23,7 @@ const parityFiles = {
 // The folder the site lives in. GitHub Pages: SITE_BASE=/medai-mockup/ npm run build
 const BASE = process.env.SITE_BASE ?? "/";
 
-// The published site is locked: no model server can be connected, so photos have nowhere to go.
+// The published site is locked: no model server can be connected.
 const LOCKED = process.env.VITE_LOCKED === "1";
 
 const git = (args) => {
@@ -36,7 +36,8 @@ const git = (args) => {
 const BUILD = git("rev-parse --short HEAD") ? git("rev-parse --short HEAD") + (git("status --porcelain -uno") ? "-changed" : "") : "unknown";
 
 // What the browser lets the page do, whatever code ends up in it. In a locked build it can only talk to
-// its own address. (frame-ancestors would belong here too, but it only works as a server header, which
+// its own address: no requests, pictures or beacons to others. It does not cover opening another page, or
+// public/sw.js, which has no policy of its own on GitHub Pages. (frame-ancestors would belong here too, but it only works as a server header, which
 // GitHub Pages can't send.)
 const POLICY = [
   "default-src 'none'",

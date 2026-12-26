@@ -7,13 +7,19 @@ import path from "node:path";
 const PLACES = ["/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", "/usr/bin/google-chrome", "/usr/bin/chromium"];
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+// However this ends, no Chrome stays behind.
+const running = new Set();
+process.on("exit", () => running.forEach((c) => c.kill("SIGKILL")));
+for (const signal of ["SIGINT", "SIGTERM"]) process.on(signal, () => process.exit(1));
+
 export async function open({ width = 1200, height = 800, mobile = false } = {}) {
   const profile = fs.mkdtempSync(path.join(os.tmpdir(), "spotscope-check-"));
   const bin = process.env.CHROME ?? PLACES.find((p) => fs.existsSync(p));
   if (!bin) throw new Error("Chrome not found. Set CHROME to its path.");
   const args = ["--headless=new", `--user-data-dir=${profile}`, "--remote-debugging-port=0", "--no-first-run", "--enable-unsafe-swiftshader", ...(process.env.CI ? ["--no-sandbox"] : []), "about:blank"];
   const chrome = spawn(bin, args, { stdio: "ignore" });
-  const ended = new Promise((r) => chrome.on("exit", r));
+  running.add(chrome);
+  const ended = new Promise((r) => chrome.on("exit", r)).then(() => running.delete(chrome));
   let ask = () => {};
   const close = async () => {
     ask("Browser.close"); // killed, it leaves helpers behind that go on writing to the profile
@@ -27,7 +33,7 @@ export async function open({ width = 1200, height = 800, mobile = false } = {}) 
   };
   try {
     let target;
-    for (let i = 0; i < 100 && !target; i += 1) {
+    for (let i = 0; i < 300 && !target; i += 1) {
       await sleep(200);
       const port = fs.existsSync(`${profile}/DevToolsActivePort`) && fs.readFileSync(`${profile}/DevToolsActivePort`, "utf8").split("\n")[0];
       target = port && (await fetch(`http://127.0.0.1:${port}/json`).then((r) => r.json()).catch(() => [])).find((x) => x.type === "page");
@@ -51,8 +57,10 @@ export async function open({ width = 1200, height = 800, mobile = false } = {}) 
     };
     const send = (method, params = {}) => new Promise((r) => { waiting.set((id += 1), r); ws.send(JSON.stringify({ id, method, params })); });
     ask = send;
-    const run = async (code) => {
-      const r = await send("Runtime.evaluate", { expression: `(async()=>{const z=ms=>new Promise(r=>setTimeout(r,ms));${code}})()`, awaitPromise: true, returnByValue: true });
+    const run = async (code, limit = 60_000) => {
+      let timer;
+      const late = new Promise((_, stop) => { timer = setTimeout(() => stop(new Error(`The page took more than ${limit / 1000} s: ${code.trim().slice(0, 80)}`)), limit); });
+      const r = await Promise.race([late, send("Runtime.evaluate", { expression: `(async()=>{const z=ms=>new Promise(r=>setTimeout(r,ms));${code}})()`, awaitPromise: true, returnByValue: true })]).finally(() => clearTimeout(timer));
       if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description ?? r.exceptionDetails.text);
       return r.result?.value;
     };

@@ -17,12 +17,24 @@ const check = (name, ok, detail = "") => {
 };
 const PAGES = [["", "Worried about a spot"], ["detect", "Check a skin spot"], ["dashboard", "Your scans"], ["cases", ""], ["inside", ""], ["about", "How accurate"], ["present", ""]];
 const LOOK = "return {h:document.querySelector('h1,h2')?.innerText??'',broken:[...document.images].filter(i=>i.src&&i.complete&&!i.naturalWidth).map(i=>i.src),wide:document.documentElement.scrollWidth-innerWidth,alert:[...document.querySelectorAll('[role=alert]')].map(a=>a.innerText).join(' ')}";
-const SCAN = `
+const scan = (setting = "") => `
+  ${setting && "[...document.querySelectorAll('input[type=radio]')].find(r=>r.closest('label').innerText.includes('clinic')).click();"}
   [...document.querySelectorAll('button')].find(b=>b.innerText.trim()==='Melanoma').click();
-  for(let i=0;i<100;i++){const go=[...document.querySelectorAll('button')].find(b=>b.innerText.includes('Check this photo')&&b.offsetParent&&!b.disabled);if(go){go.click();break}await z(100)}
+  for(let i=0;i<100;i++){const go=[...document.querySelectorAll('button')].find(b=>b.innerText.includes('Check this photo')&&b.offsetParent&&!b.disabled);if(go)break;await z(100)}
+  ${setting && "[...document.querySelectorAll('input[type=radio]')].find(r=>r.closest('label').innerText.includes('clinic')).click();await z(100);"}
+  [...document.querySelectorAll('button')].find(b=>b.innerText.includes('Check this photo')&&b.offsetParent).click();
   for(let i=0;i<450&&!location.pathname.includes('/result/');i++){const a=document.querySelector('[role=alert]')?.innerText;if(a)return{alert:a};await z(100)}
   await z(800);[...document.querySelectorAll('summary,button')].find(b=>b.innerText.trim()==='Technical details')?.click();await z(300);
   return{path:location.pathname,text:document.querySelector('main').innerText,all:document.body.textContent}`;
+const SCAN = scan();
+const CLINIC = scan("clinic"); // it changes the setting back and forth, so both models load at the same moment
+/** Puts a wrong setting right with the button on the result. */
+const RECHECK = `const b=[...document.querySelectorAll('button')].find(b=>/check it as a phone photo/.test(b.innerText));if(!b)return"no button";b.click();
+  for(let i=0;i<200;i++){await z(100);const t=document.querySelector('main').textContent;if(t.includes('Model version '+version))return"ok";const a=document.querySelector('[role=alert]')?.innerText;if(a)return a}return"nothing happened"`;
+/** Every step of the talk, by its arrow key. */
+const TALK = `const seen=new Set();const next=()=>[...document.querySelectorAll('nav button')].find(b=>b.innerText==='Next');
+  for(let i=0;i<60;i++){seen.add([...document.querySelectorAll('nav [aria-live]')].at(-1).innerText);if(next().disabled)break;dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true}));await z(150)}
+  return{seen:seen.size,all:+[...seen][0].split(' of ')[1],broken:[...document.images].filter(i=>i.src&&i.complete&&!i.naturalWidth).length}`;
 
 async function look(page, root, [path, heading], when = "") {
   page.problems.length = 0;
@@ -48,7 +60,17 @@ async function main(root, site) {
     check("the model proved itself on this device first", Boolean(got.text?.includes("scored a known picture correctly")));
     check("the result says which model and site made it", Boolean(got.text?.includes(`Model version ${version.models.pad_ft_effb0_phoneaug}, site version ${version.site}`)));
     check("so does the page for the doctor", (got.all?.split(`site version ${version.site}`).length ?? 0) > 2);
-    check("no errors during the scan", !page.problems.length, page.problems.join("; "));
+    await page.visit(`${root}detect`);
+    const clinic = await page.run(CLINIC);
+    check("the clinic model answers too, after proving itself", Boolean(clinic.text?.includes(`Model version ${version.models.ham_effb0_colab}`) && clinic.text.includes("scored a known picture correctly")), clinic.alert ?? clinic.path);
+    const again = await page.run(`const version='${version.models.pad_ft_effb0_phoneaug}';${RECHECK}`);
+    check("a wrong setting is noticed and put right", again === "ok", again);
+    check("no errors during the scans", !page.problems.length, page.problems.join("; "));
+
+    page.problems.length = 0;
+    await page.visit(`${root}present`, "return document.querySelector('[aria-live]')?.innerText");
+    const talk = await page.run(TALK);
+    check("every slide of the talk", talk.seen === talk.all && !talk.broken && !page.problems.length, `${talk.seen} of ${talk.all}${page.problems.length ? `, ${page.problems.join("; ")}` : ""}`);
 
     // The browser itself must refuse to send anything elsewhere, from the page and from the model's worker.
     const other = thief.url;
@@ -75,8 +97,8 @@ async function main(root, site) {
         } else await look(page, root, p, ", server off");
       }
       await page.visit(`${root}detect`);
-      const again = await page.run(SCAN);
-      check("a new scan, server off", Boolean(again.text?.includes("Melanoma")), again.alert);
+      const offline = await page.run(SCAN);
+      check("a new scan, server off", Boolean(offline.text?.includes("Melanoma")), offline.alert);
     }
   } finally {
     thief.stop();

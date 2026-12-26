@@ -12,6 +12,7 @@ import SymptomPicker from "../components/SymptomPicker.jsx";
 import { REGIONS } from "../data/bodyRegions.js";
 import BODY_EVAL from "../data/bodySiteEval.json";
 import { CONDITIONS, DISCLAIMER, TRIAGE } from "../data/conditions.js";
+import { FAILED } from "../lib/engine/selfCheck.js";
 import { EMERGENCY, GROUPS } from "../data/groups.js";
 import { predictOnDevice } from "../lib/onDevice.js";
 import { NO_ROOM, deleteScan, originalOf, trackSpot, updateScan, useStore } from "../lib/store.js";
@@ -212,8 +213,8 @@ function WrongSetting({ result }) {
       const photo = originalOf(result.id) ?? (await (await fetch(result.photoUrl)).blob());
       const next = await predictOnDevice(photo, { source });
       await updateScan(result.id, { ...next, id: result.id, photoUrl: result.photoUrl, source, shownAnyway: false, rechecked: true, firstLevel: careLevel({ ...result, looksLike: null, symptoms: {} }) });
-    } catch {
-      setState("failed");
+    } catch (e) {
+      setState(e.message === FAILED ? "wrong" : "failed");
     }
   }
   if (result.rechecked)
@@ -229,6 +230,7 @@ function WrongSetting({ result }) {
       <button type="button" disabled={state === "busy"} onClick={recheck} className="mt-2 min-h-11 rounded-lg bg-accent px-5 font-semibold text-on-accent hover:bg-accent-dark disabled:opacity-60">
         {state === "busy" ? "Checking" : again}
       </button>
+      {state === "wrong" && <p role="alert" className="mt-2">{FAILED}</p>}
       {state === "failed" && <p role="alert" className="mt-2">That didn't work. The first time, it needs a connection to load the other model.</p>}
     </div>
   );

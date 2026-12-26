@@ -6,6 +6,7 @@ import wasmUrl from "onnxruntime-web/ort-wasm-simd-threaded.wasm?url";
 import { decide } from "./decide.js";
 import { greyDetail, heatPixels, photoQuality, resizeAndCrop, toTensor } from "./image.js";
 import { CACHE, shareModel, storeModel } from "./modelStore.js";
+import { oneAtATime } from "./queue.js";
 import { FAILED, agrees, pictureFor } from "./selfCheck.js";
 
 ort.env.wasm.wasmPaths = { wasm: new URL(wasmUrl, import.meta.url).href }; // in full: this worker is started from a blob, which has no address
@@ -14,25 +15,30 @@ ort.env.wasm.numThreads = 1; // more needs special server headers; one is fast e
 const MAX_SIDE = 4096; // beyond this phones run out of canvas memory
 const KEEP_SIDE = 720; // the copy kept with the result, for comparing photos later
 const sessions = new Map();
+const alone = oneAtATime(); // the runtime breaks if two models load or run at the same moment
 const openCache = () => globalThis.caches?.open(CACHE).catch(() => null);
 
 function load(name, base, onProgress) {
   if (!sessions.has(name)) {
     const job = (async () => {
       const { meta, bytes } = await shareModel(`${base}${name}`, onProgress, await openCache());
-      const session = await ort.InferenceSession.create(bytes, { executionProviders: ["wasm"] });
-      const size = meta.imageSize;
-      const known = pictureFor(meta.version, size);
-      if (known) {
-        const image = new ort.Tensor("float32", toTensor(known, size, meta.mean, meta.std), [1, 3, size, size]);
-        if (!agrees(Array.from((await session.run({ image })).probs.data), meta.version)) throw new Error(FAILED);
-      }
-      return { meta, session, checked: Boolean(known) };
+      return alone(() => prepare(meta, bytes));
     })();
     job.catch(() => sessions.delete(name)); // allow another try after a failed download
     sessions.set(name, job);
   }
   return sessions.get(name);
+}
+
+async function prepare(meta, bytes) {
+  const session = await ort.InferenceSession.create(bytes, { executionProviders: ["wasm"] });
+  const size = meta.imageSize;
+  const known = pictureFor(meta.version, size);
+  if (known) {
+    const image = new ort.Tensor("float32", toTensor(known, size, meta.mean, meta.std), [1, 3, size, size]);
+    if (!agrees(Array.from((await session.run({ image })).probs.data), meta.version)) throw new Error(FAILED);
+  }
+  return { meta, session, checked: Boolean(known) };
 }
 
 async function decode(file) {
@@ -82,7 +88,7 @@ async function predict({ file, model, base }, onProgress) {
   const size = meta.imageSize;
   const rgb = resizeAndCrop(rgba, width, height, meta.resize, size);
   const image = new ort.Tensor("float32", toTensor(rgb, size, meta.mean, meta.std), [1, 3, size, size]);
-  const out = await session.run({ image });
+  const out = await alone(() => session.run({ image }));
   const probs = Array.from(out.probs.data);
   const oodScore = out.ood.data[0];
   const { status, top, triage, doubtSkin } = decide(probs, meta, oodScore, {
