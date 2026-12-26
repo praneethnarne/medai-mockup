@@ -38,9 +38,9 @@
       ]
     ],
     "threshold": 0.64,
-    "answered": 0.8708708708708709,
-    "accuracyAnswered": 0.8482758620689655,
-    "malignantCaughtOrReferred": 0.9447852760736196,
+    "answered": 0.8408408408408409,
+    "accuracyAnswered": 0.8642857142857143,
+    "malignantCaughtOrReferred": 0.9570552147239264,
     "reliability": [
       {
         "lo": 0.4,
@@ -85,6 +85,39 @@
         "accuracy": 0.9745
       }
     ]
+  },
+  "harmlessBar": {
+    "bar": 0.8,
+    "validation": {
+      "nPhotos": 308,
+      "nCancers": 136,
+      "nHarmless": 73,
+      "before": {
+        "cancers": 6,
+        "preCancers": 0,
+        "sent": 10
+      },
+      "after": {
+        "cancers": 3,
+        "preCancers": 0,
+        "sent": 20
+      }
+    },
+    "test": {
+      "nPhotos": 333,
+      "nCancers": 163,
+      "nHarmless": 74,
+      "before": {
+        "cancers": 3,
+        "preCancers": 5,
+        "sent": 16
+      },
+      "after": {
+        "cancers": 1,
+        "preCancers": 1,
+        "sent": 20
+      }
+    }
   },
   "cancerTypes": [
     {

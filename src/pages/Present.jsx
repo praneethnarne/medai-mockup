@@ -11,7 +11,7 @@ import e from "../data/evaluation.json";
 import inside from "../data/inside.json";
 import { cutOut, gotWrong } from "../lib/cases.js";
 import { onDeviceAvailable, predictOnDevice, preloadModel } from "../lib/onDevice.js";
-import { RISK_OF_TYPE } from "../lib/triage.js";
+import { HARMLESS_BAR, RISK_OF_TYPE, barFor, statusOf } from "../lib/triage.js";
 import useEngine from "../lib/useLive.js";
 import { STEPS } from "./Inside.jsx";
 
@@ -72,7 +72,7 @@ function Live({ part }) {
     return () => (here = false);
   }, [part]);
   const r = state.result;
-  const sure = r?.status === "answer";
+  const sure = Boolean(r) && statusOf(r) === "answer";
   const c = sure && CONDITIONS[r.predicted];
   return (
     <div className={two}>
@@ -87,7 +87,7 @@ function Live({ part }) {
         {r && (
           <>
             {sure && <p className="mt-6 text-3xl font-bold text-urgent">{TRIAGE[c.triage].label}</p>}
-            {r.triage && <p className={`mt-4 ${P}`}>Score for cancer {pct(r.triage.malignant)}. It only answers above {pct(p.threshold)}.</p>}
+            {r.triage && <p className={`mt-4 ${P}`}>Score for cancer {pct(r.triage.malignant)}. It only answers above {pct(barFor(r))}.</p>}
             {Number.isFinite(r.inferenceMs) && <p className={`mt-4 ${P}`}>It took {(r.inferenceMs / 1000).toFixed(2)} seconds, on this computer.</p>}
           </>
         )}
@@ -180,7 +180,7 @@ function Weak() {
 }
 
 const RULES = [
-  ["Not sure? It says so.", `Below ${pct(p.threshold)} it gives no answer and sends you to a doctor.`],
+  ["Not sure? It says so.", `Below ${pct(p.threshold)} it gives no answer and sends you to a doctor. To say harmless it needs ${pct(HARMLESS_BAR)}.`],
   ["Symptoms beat the photo.", "Bleeding, growing, changing or painful always means see a doctor."],
   ["A warning stays.", "A milder new photo never cancels an earlier warning."],
 ];

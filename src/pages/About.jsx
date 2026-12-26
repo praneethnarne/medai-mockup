@@ -8,6 +8,7 @@ const pct = (v) => `${Math.round(v * 100)}%`;
 const range = ([a, b]) => `${Math.round(a * 100)} to ${Math.round(b * 100)}%`;
 const mean = (a) => a.reduce((s, v) => s + v, 0) / a.length;
 const p = e.phone;
+const bar = e.harmlessBar;
 const b = e.biopsied;
 
 const kind = (type) => {
@@ -48,8 +49,15 @@ export default function About() {
 
         <Section title="It says when it isn't sure">
           <p className="max-w-2xl text-muted">
-            Below a score of {pct(p.threshold)} it gives no answer and sends you to a doctor. In the test it answered {pct(p.answered)} of photos.
+            Below a score of {pct(p.threshold)} it gives no answer and sends you to a doctor. To say harmless it needs {pct(bar.bar)}, because a wrong harmless is the
+            worst mistake it can make. In the test it answered {pct(p.answered)} of photos.
             Counting those referrals, {pct(p.malignantCaughtOrReferred)} of cancers were either flagged or sent to a doctor.
+          </p>
+          <p className="mt-3 max-w-2xl text-muted">
+            The stricter rule has a price. On {bar.validation.nPhotos} photos kept for choosing it, cancers called harmless fell from {bar.validation.before.cancers} to{" "}
+            {bar.validation.after.cancers} of {bar.validation.nCancers}, and harmless spots sent to a doctor rose from {bar.validation.before.sent} to {bar.validation.after.sent} of{" "}
+            {bar.validation.nHarmless}. On the test photos those went from {bar.test.before.cancers} to {bar.test.after.cancers} of {bar.test.nCancers}, and from{" "}
+            {bar.test.before.sent} to {bar.test.after.sent} of {bar.test.nHarmless}.
           </p>
         </Section>
 
@@ -64,7 +72,7 @@ export default function About() {
         <Section title="It can miss a melanoma">
           <p className="max-w-2xl text-muted">
             It flagged {kind("basal_cell_carcinoma")} basal cell carcinomas, {kind("squamous_cell_carcinoma")} squamous cell carcinomas and {kind("melanoma")} melanomas.
-            But {melanomas.n} melanomas are too few to judge by. Five test models trained the same way called {e.melanomaFolds.calledHarmless} of {e.melanomaFolds.n} melanomas harmless, {e.melanomaFolds.saidSo} of them without saying they were unsure. A mole that is new, changing or unlike your others needs a doctor, whatever this says.
+            But {melanomas.n} melanomas are too few to judge by. Five test models trained the same way called {e.melanomaFolds.calledHarmless} of {e.melanomaFolds.n} melanomas harmless, {e.melanomaFolds.saidSo} of them without saying they were unsure (counted before the stricter rule above). A mole that is new, changing or unlike your others needs a doctor, whatever this says.
           </p>
         </Section>
 

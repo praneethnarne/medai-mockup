@@ -32,14 +32,36 @@ export const SYMPTOMS = [
 export const warningSigns = (symptoms) =>
   SYMPTOMS.filter((s) => s.warning && symptoms?.[s.key]).map((s) => s.label);
 
-/** Older saved results and simulated ones may lack `status`. */
-export const statusOf = (r) => {
-  if (r.status === "blank" && r.shownAnyway) return afterConfirm(r); // the person knows better
-  return r.status ?? (r.lowConfidence ? "unsure" : "answer");
-};
+/**
+ * A wrong "harmless" costs far more than a wrong "see a doctor", so that one answer needs a higher
+ * score than the others. Chosen on the phone model's validation photos (medai,
+ * *__harmless_bar.json). The clinic model has no such table, so it keeps its own threshold.
+ */
+export const HARMLESS_BAR = 0.8;
 
-const afterConfirm = (r) =>
-  r.triage && Math.max(...Object.values(r.triage)) >= r.threshold ? "answer" : "unsure";
+/** The score this result needs before it counts as an answer. */
+export function barFor(r) {
+  const own = r.threshold ?? 0;
+  const lesion = !r.kind || r.kind.top === "spot_growth";
+  // When the likeliest single type is not harmless the advice is raised already, so nothing changes there.
+  const harmless = topRisk(r) === "benign" && RISK_OF_TYPE[r.predicted] === "benign";
+  return lesion && harmless && r.source !== "dermatoscope" ? Math.max(own, HARMLESS_BAR) : own;
+}
+
+const clears = (r, bar) => Boolean(r.triage) && Math.max(...Object.values(r.triage)) >= bar;
+
+/** The model called it harmless, but not surely enough for us to repeat it. */
+const weaklyHarmless = (r) => Boolean(r.triage) && barFor(r) > (r.threshold ?? 0) && !clears(r, barFor(r));
+
+/**
+ * Checked every time a result is read, not once when it is made, so that saved scans follow
+ * today's rule too. Older saved results and simulated ones may lack `status`.
+ */
+export const statusOf = (r) => {
+  if (r.status === "blank" && r.shownAnyway) return clears(r, barFor(r)) ? "answer" : "unsure"; // the person knows better
+  const status = r.status ?? (r.lowConfidence ? "unsure" : "answer");
+  return status === "answer" && weaklyHarmless(r) ? "unsure" : status;
+};
 
 export const isGroupAnswer = (r) =>
   statusOf(r) === "answer" && Boolean(r.kind) && r.kind.top !== "spot_growth";
@@ -83,6 +105,11 @@ export function careLevel(result) {
   return warningSigns(result.symptoms).length ? worse(level, "prompt") : level;
 }
 
+// A weak "harmless" is settled by a better photo, but not what else was wrong with that earlier one.
+const stillCounts = (s) =>
+  statusOf(s) === "answer" ||
+  (s.status === "answer" && (doubted(s) || warningSigns(s.symptoms).length > 0 || ["prompt", "urgent"].includes(s.firstLevel)));
+
 /**
  * Advice for a spot photographed more than once (scans newest first). A milder answer to a newer
  * photo never cancels an earlier warning: the model can't tell whether a spot has improved.
@@ -92,7 +119,7 @@ export function careLevel(result) {
 export function spotCare(scans) {
   const usable = scans.filter((s) => statusOf(s) !== "blank");
   if (!usable.length) return null;
-  return usable.slice(1).filter((s) => statusOf(s) === "answer").reduce(
+  return usable.slice(1).filter(stillCounts).reduce(
     (best, s) => (worse(best.level, careLevel(s)) === best.level ? best : { level: careLevel(s), from: s }),
     { level: careLevel(usable[0]), from: usable[0] },
   );

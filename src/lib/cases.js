@@ -1,7 +1,7 @@
 // Real cases with a known diagnosis, and which of them a photo is closest to. The numbers come
 // from the model itself (medai backend/src/eval/similar_cases.py); the same script tested them.
 
-import { RISK_OF_TYPE } from "./triage.js";
+import { HARMLESS_BAR, RISK_OF_TYPE } from "./triage.js";
 
 const length = (v) => Math.hypot(...v) || 1;
 
@@ -51,7 +51,8 @@ export function compare(result, data, risk, level) {
 }
 
 /** What the model said about a known case: its risk group, or null where it would give no answer. */
-export const saidOf = (c, { threshold }) => (c.score >= threshold ? c.said : null);
+export const saidOf = (c, { threshold }) =>
+  (c.score >= (c.said === "benign" ? Math.max(threshold, HARMLESS_BAR) : threshold) ? c.said : null);
 export const gotWrong = (c, data) => saidOf(c, data) !== null && c.said !== RISK_OF_TYPE[c.type];
 
 let loading;

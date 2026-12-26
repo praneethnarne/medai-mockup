@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { decide } from "../src/lib/engine/decide.js";
 import { CONDITIONS } from "../src/data/conditions.js";
-import { RISK_OF_TYPE, SYMPTOMS, careLevel, riskOverridesType, titleOf } from "../src/lib/triage.js";
+import evaluation from "../src/data/evaluation.json" with { type: "json" };
+import { HARMLESS_BAR, RISK_OF_TYPE, SYMPTOMS, barFor, careLevel, riskOverridesType, spotCare, statusOf, titleOf } from "../src/lib/triage.js";
 import meta from "../public/models/pad_ft_effb0_phoneaug.json" with { type: "json" };
 
 const at = (scores) => meta.classes.map((c) => scores[c] ?? 0);
@@ -92,4 +93,52 @@ test("checking again with the other setting never lowers the advice", () => {
   assert.equal(careLevel({ ...mole, firstLevel: "routine" }), "routine");
   assert.equal(careLevel({ ...result({ mel: 0.95, nv: 0.05 }), firstLevel: "routine" }), "urgent");
   assert.equal(careLevel({ ...mole, firstLevel: "nonsense" }), "routine"); // from an edited saved copy
+});
+
+test("the bar for harmless is the one that was measured", () => {
+  assert.equal(HARMLESS_BAR, evaluation.harmlessBar.bar);
+});
+
+test("only a weak harmless answer is withheld", () => { // the rows of medai's test_harmless_bar.py
+  const said = (scores) => statusOf(result(scores));
+  assert.equal(said({ nv: 0.9, mel: 0.1 }), "answer");
+  assert.equal(said({ nv: 0.7, mel: 0.3 }), "unsure");
+  assert.equal(said({ bkl: 0.1, akiec: 0.2, mel: 0.7 }), "answer"); // cancer at the same score is still said
+  assert.equal(said({ nv: 0.5, mel: 0.5 }), "unsure");
+  // harmless as a group, but the likeliest type is a cancer: left as it was, and never routine
+  const mixed = result({ nv: 0.33, bkl: 0.33, mel: 0.34 });
+  assert.equal(statusOf(mixed), "answer");
+  assert.notEqual(careLevel(mixed), "routine");
+  for (const type of ["mel", "bcc", "scc", "akiec"]) assert.notEqual(careLevel(result({ nv: 0.33, bkl: 0.33, [type]: 0.34 })), "routine", type);
+});
+
+test("the stricter rule reaches scans saved before it, and photos shown anyway", () => {
+  const saved = { status: "answer", predicted: "nv", threshold: 0.64, triage: { benign: 0.72, indeterminate: 0.08, malignant: 0.2 } };
+  for (const r of [saved, { ...saved, status: undefined }, { ...saved, status: "blank", shownAnyway: true }]) {
+    assert.equal(statusOf(r), "unsure");
+    assert.equal(careLevel(r), "prompt");
+    assert.equal(titleOf(r), "Not sure, see a doctor");
+  }
+  assert.equal(statusOf({ ...saved, status: "unfamiliar" }), "unfamiliar");
+});
+
+test("the clinic model keeps its own threshold", () => {
+  const r = { status: "answer", source: "dermatoscope", predicted: "nv", threshold: 0.79, triage: { benign: 0.795, indeterminate: 0, malignant: 0.205 } };
+  assert.equal(barFor(r), 0.79);
+  assert.equal(statusOf(r), "answer");
+});
+
+test("the stricter rule never lowers the advice, for one photo or for a spot", () => {
+  const old = (r) => careLevel({ ...r, source: "dermatoscope" }); // the same result without the rule
+  const clear = result({ nv: 0.99, mel: 0.01 });
+  for (const a of Object.keys(CONDITIONS))
+    for (const b of Object.keys(CONDITIONS))
+      for (let p = 0.5; p <= 1; p += 0.02)
+        for (const extra of [{}, { symptoms: { bleed: true } }, { doubtSkin: true }, { firstLevel: "urgent" }]) {
+          const r = result({ [b]: 1 - p, [a]: p }, extra);
+          if (a === b) continue;
+          assert.ok(ORDER.indexOf(careLevel(r)) >= ORDER.indexOf(old(r)), `${a} ${b} ${p}`);
+          const spot = (x) => ORDER.indexOf(spotCare([clear, x]).level);
+          assert.ok(spot(r) >= spot({ ...r, source: "dermatoscope" }), `spot ${a} ${b} ${p}`);
+        }
 });

@@ -16,7 +16,7 @@ import { EMERGENCY, GROUPS } from "../data/groups.js";
 import { predictOnDevice } from "../lib/onDevice.js";
 import { NO_ROOM, deleteScan, originalOf, trackSpot, updateScan, useStore } from "../lib/store.js";
 import { UNNAMED } from "../lib/places.js";
-import { careLevel, doubted, isGroupAnswer, riskOverridesType, spotCare, statusOf, titleOf, topRisk, warningSigns } from "../lib/triage.js";
+import { barFor, careLevel, doubted, isGroupAnswer, riskOverridesType, spotCare, statusOf, titleOf, topRisk, warningSigns } from "../lib/triage.js";
 
 const lower = (s) => s[0].toLowerCase() + s.slice(1);
 const whole = (v) => `${Math.round(v * 100)}%`;
@@ -31,11 +31,12 @@ const btn = "flex min-h-11 items-center rounded-lg border border-line px-4 text-
 function RiskMeter({ result }) {
   const risk = topRisk(result);
   const value = risk ? result.triage[risk] : result.confidence;
-  const passed = value >= result.threshold;
+  const bar = barFor(result);
+  const passed = value >= bar;
   return (
     <div>
       <p className="flex flex-wrap items-baseline gap-x-2">
-        <span className="font-mono text-2xl font-medium tabular-nums">{whole(value)}</span>
+        <span className="font-mono text-2xl font-medium tabular-nums">{!passed && whole(value) === whole(bar) ? `${(Math.floor(value * 1000) / 10).toFixed(1)}%` : whole(value)}</span>
         <span className="text-sm text-muted">{risk ? `score for ${RISK_WORDS[risk]}` : "match score"}</span>
       </p>
       <div className="relative mt-2 h-2.5 rounded-full bg-routine-wash">
@@ -43,9 +44,9 @@ function RiskMeter({ result }) {
           className={`absolute inset-y-0 left-0 rounded-full ${passed ? RISK_BAR[risk] ?? "bg-accent" : "bg-muted/60"}`}
           style={{ width: `${Math.max(value * 100, 2)}%` }}
         />
-        <span aria-hidden="true" className="absolute -top-1 h-4.5 w-0.5 rounded bg-ink" style={{ left: `${result.threshold * 100}%` }} />
+        <span aria-hidden="true" className="absolute -top-1 h-4.5 w-0.5 rounded bg-ink" style={{ left: `${bar * 100}%` }} />
       </div>
-      <p className="mt-1.5 text-xs text-muted">It only gives an answer above {whole(result.threshold)} (the white mark).</p>
+      <p className="mt-1.5 text-xs text-muted">{bar > (result.threshold ?? 0) ? "It only says harmless" : "It only gives an answer"} above {whole(bar)} (the white mark).</p>
     </div>
   );
 }
@@ -96,7 +97,7 @@ function headline(result) {
     return {
       over: "No answer",
       title: "Not sure enough to say",
-      text: `The score is too low to rely on${condition ? ` (its best guess was ${condition.name.toLowerCase()})` : ""}. That isn't reassurance: if it worries you, see a doctor.`,
+      text: `The score is too low to rely on${condition ? ` (its best guess was ${condition.name.toLowerCase()})` : ""}. That isn't reassurance. Show the spot to a doctor.`,
     };
   const risk = riskOverridesType(result);
   if (risk)

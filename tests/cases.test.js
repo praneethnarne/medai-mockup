@@ -46,9 +46,13 @@ test("a warning is never followed by a sentence that agrees with a harmless answ
 
 test("a known case below the threshold counts as no answer, not a wrong one", () => {
   const rule = { threshold: 0.6 };
-  assert.equal(saidOf({ said: "benign", score: 0.59 }, rule), null);
-  assert.equal(gotWrong({ type: "mel", said: "benign", score: 0.59 }, rule), false);
-  assert.equal(gotWrong({ type: "mel", said: "benign", score: 0.6 }, rule), true);
+  assert.equal(saidOf({ said: "malignant", score: 0.59 }, rule), null);
+  assert.equal(gotWrong({ type: "nv", said: "malignant", score: 0.59 }, rule), false);
+  assert.equal(gotWrong({ type: "nv", said: "malignant", score: 0.6 }, rule), true);
+  // "harmless" needs more, here as on a visitor's own photo
+  assert.equal(saidOf({ said: "benign", score: 0.79 }, rule), null);
+  assert.equal(gotWrong({ type: "mel", said: "benign", score: 0.79 }, rule), false);
+  assert.equal(gotWrong({ type: "mel", said: "benign", score: 0.8 }, rule), true);
   assert.equal(gotWrong({ type: "nv", said: "benign", score: 0.9 }, rule), false);
   assert.equal(data.threshold, phone.threshold);
 });

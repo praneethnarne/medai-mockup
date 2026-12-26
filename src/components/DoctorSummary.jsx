@@ -1,6 +1,6 @@
 import { REGIONS } from "../data/bodyRegions.js";
 import { DISCLAIMER, TRIAGE, clinicalName } from "../data/conditions.js";
-import { SYMPTOMS, careLevel, isGroupAnswer, statusOf, titleOf } from "../lib/triage.js";
+import { SYMPTOMS, barFor, careLevel, isGroupAnswer, statusOf, titleOf } from "../lib/triage.js";
 import evaluation from "../data/evaluation.json";
 
 const pct = (v) => `${Math.round(v * 100)}%`;
@@ -61,7 +61,7 @@ export default function DoctorSummary({ result, spot, earlier = [], warned = nul
       {statusOf(result) !== "blank" && result.triage && (
         <p>
           Risk group: cancer {pct(result.triage.malignant ?? 0)}, pre-cancer {pct(result.triage.indeterminate ?? 0)}, harmless{" "}
-          {pct(result.triage.benign ?? 0)}. It answers only above {pct(result.threshold)}.
+          {pct(result.triage.benign ?? 0)}. This answer needs at least {pct(barFor(result))}.
         </p>
       )}
       {statusOf(result) !== "blank" && !isGroupAnswer(result) && types.length > 1 && (

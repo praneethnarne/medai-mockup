@@ -15,6 +15,8 @@ kinds = load(f"{run}__pad_ufes_20_test__by_type.json")["by_type"]
 again = load(f"{run}__pad_ufes_20_test__retake.json")
 sisters = load("pad_cv_effb0_pooled__by_type.json")["by_type"]["melanoma"]  # every melanoma, tested once by a model that never saw it
 how = load(f"{run}__pad_ufes_20_test__subgroups.json")["slices"]["diagnosis_method"]["histopathology"]
+h = load(f"{run}__harmless_bar.json")  # the site's rule: "harmless" needs a higher score than other answers
+now = h["test"][f"{h['bar']:.2f}"]
 settings = {"clinic": load(f"{run}__wrong_setting.json"), "phone": load("ham_effb0_colab__wrong_setting.json")}
 folds = [load(f"pad_cv_effb0_f{k}__pad_cv_f{k}_test__triage.json") for k in range(5)]
 out = {
@@ -25,11 +27,16 @@ out = {
         "malignantRecallCi": t["bootstrap_95ci"]["per_class_recall"]["malignant"],
         "malignantPrecision": t["per_class"]["malignant"]["precision"],
         "groups": t["class_names"], "confusion": t["confusion_matrix"],
-        "threshold": c["threshold"], "answered": c["test"]["coverage"],
-        "accuracyAnswered": c["test"]["accuracy_on_answered"],
-        "malignantCaughtOrReferred": c["test"]["malignant_caught_or_referred"],
+        "threshold": c["threshold"], "answered": now["answered"] / now["n"],
+        "accuracyAnswered": now["answered_right"] / now["answered"],
+        "malignantCaughtOrReferred": now["cancers_flagged_or_unanswered"] / now["n_cancers"],
         "reliability": c["reliability_test"]["after"],
     },
+    "harmlessBar": {"bar": h["bar"], **{name: {
+        "nPhotos": rows[f"{h['bar']:.2f}"]["n"], "nCancers": rows[f"{h['bar']:.2f}"]["n_cancers"], "nHarmless": rows[f"{h['bar']:.2f}"]["n_harmless"],
+        **{when: {"cancers": rows[k]["cancers_told_harmless"], "preCancers": rows[k]["pre_cancers_told_harmless"], "sent": rows[k]["harmless_sent_to_doctor"]}
+           for when, k in (("before", f"{h['threshold']:.2f}"), ("after", f"{h['bar']:.2f}"))}}
+        for name, rows in (("validation", h["val"]), ("test", h["test"]))}},
     "cancerTypes": [{"type": k, "n": v["n"], "flagged": v["called"]["malignant"]} for k, v in kinds.items() if v["group"] == "malignant"],
     "melanomaFolds": {"n": sisters["n"], "calledHarmless": sisters["called"]["benign"], "saidSo": sisters["answered_harmless"]},
     # Which test answers came from a biopsy. The rest were diagnosed by experts from the photo.
@@ -55,4 +62,10 @@ out = {
 }
 dest = pathlib.Path(__file__).with_name("evaluation.json")
 dest.write_text(json.dumps(out, indent=2) + "\n")
+# How often answers were right by how many of the closest cases agreed, counted under the same rule.
+known = pathlib.Path(__file__).with_name("cases.json")
+cases = json.loads(known.read_text())
+assert cases["model"] == h["model_file"], "the closest cases and the harmless bar come from different model files"
+cases["byAgreement"], cases["nTest"] = h["test_by_agreement"], now["answered"]
+known.write_text(json.dumps(cases, separators=(",", ":")) + "\n")
 print(json.dumps(out)[:1800])
