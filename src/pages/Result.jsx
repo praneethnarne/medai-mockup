@@ -161,27 +161,32 @@ function careReason(result) {
     return `You said it is ${signs.join(", ").toLowerCase()}. A doctor should look at that, whatever the photo shows.`;
   const risk = riskOverridesType(result);
   if (risk) return `Taken together, the ${RISK_WORDS[risk]} types score highest. A doctor needs to look at it.`;
-  if (doubted(result) && careLevel({ ...result, doubtSkin: false, shownAnyway: false, looksLike: null, status: "answer" }) === "routine")
+  if (doubted(result) && careLevel({ ...result, doubtSkin: false, shownAnyway: false, looksLike: null, firstLevel: null, status: "answer" }) === "routine")
     return "The app wasn't sure about this photo, so don't rely on a harmless answer.";
+  if (keptFromFirst(result))
+    return "With the other setting, the app did not call this photo harmless. It keeps to the more careful advice.";
   return null;
 }
 
+/** The advice comes from the first of two checks, not from the answer on screen. */
+const keptFromFirst = (r) => careLevel(r) !== careLevel({ ...r, firstLevel: null });
+
 // What a photo sent with the wrong setting looks like: the words, and the setting it should have had.
 const WRONG_SETTING = {
-  clinic: { looks: "This looks like a photo from a clinic skin magnifier.", was: "a phone photo", again: "Check it as a clinic photo", source: "dermatoscope" },
-  phone: { looks: "This looks like an ordinary phone photo.", was: "one from a clinic skin magnifier", again: "Check it as a phone photo", source: "phone" },
+  clinic: { looks: "This looks like a photo from a clinic skin magnifier.", was: "a phone photo", ask: "Did it come from one?", again: "Yes, check it as a clinic photo", source: "dermatoscope" },
+  phone: { looks: "This looks like an ordinary phone photo.", was: "one from a clinic skin magnifier", ask: "Was it taken with a phone or camera?", again: "Yes, check it as a phone photo", source: "phone" },
 };
 
 /** The wrong model answered: say so, and offer the right one. */
 function WrongSetting({ result }) {
   const [state, setState] = useState(null); // null | "busy" | "failed"
-  const { looks, was, again, source } = WRONG_SETTING[result.looksLike];
+  const { looks, was, ask, again, source } = WRONG_SETTING[result.looksLike];
   async function recheck() {
     setState("busy");
     try {
       const photo = originalOf(result.id) ?? (await (await fetch(result.photoUrl)).blob());
       const next = await predictOnDevice(photo, { source });
-      await updateScan(result.id, { ...next, id: result.id, photoUrl: result.photoUrl, source, shownAnyway: false, rechecked: true });
+      await updateScan(result.id, { ...next, id: result.id, photoUrl: result.photoUrl, source, shownAnyway: false, rechecked: true, firstLevel: careLevel({ ...result, looksLike: null, symptoms: {} }) });
     } catch {
       setState("failed");
     }
@@ -195,7 +200,8 @@ function WrongSetting({ result }) {
   return (
     <div className="rounded-xl border border-prompt/30 bg-prompt-wash px-4 py-3 text-sm">
       <p><span className="font-semibold text-prompt">{looks}</span> It was checked as {was}, and that can make a cancer look harmless.</p>
-      <button type="button" disabled={state === "busy"} onClick={recheck} className="mt-3 min-h-11 rounded-lg bg-accent px-5 font-semibold text-on-accent hover:bg-accent-dark disabled:opacity-60">
+      <p className="mt-2 font-semibold">{ask}</p>
+      <button type="button" disabled={state === "busy"} onClick={recheck} className="mt-2 min-h-11 rounded-lg bg-accent px-5 font-semibold text-on-accent hover:bg-accent-dark disabled:opacity-60">
         {state === "busy" ? "Checking" : again}
       </button>
       {state === "failed" && <p role="alert" className="mt-2">That didn't work. The first time, it needs a connection to load the other model.</p>}

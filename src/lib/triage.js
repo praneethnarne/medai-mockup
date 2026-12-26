@@ -78,6 +78,8 @@ export function careLevel(result) {
     if (riskOverridesType(result)) level = worse(level, "prompt");
   }
   if (doubted(result)) level = worse(level, "prompt");
+  // Checked again with the other setting: a milder second answer never cancels the first one's advice.
+  if (["prompt", "urgent"].includes(result.firstLevel)) level = worse(level, result.firstLevel);
   return warningSigns(result.symptoms).length ? worse(level, "prompt") : level;
 }
 

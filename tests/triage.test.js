@@ -84,3 +84,12 @@ test("care advice names no drugs or doses", () => {
   for (const word of ["fluorouracil", "imiquimod", "hydrocortisone", "ibuprofen", "paracetamol", " mg", "tablet"])
     assert.ok(!text.includes(word), word);
 });
+
+test("checking again with the other setting never lowers the advice", () => {
+  const mole = result({ nv: 0.95, mel: 0.05 });
+  assert.equal(careLevel({ ...mole, firstLevel: "urgent" }), "urgent");
+  assert.equal(careLevel({ ...mole, firstLevel: "prompt" }), "prompt");
+  assert.equal(careLevel({ ...mole, firstLevel: "routine" }), "routine");
+  assert.equal(careLevel({ ...result({ mel: 0.95, nv: 0.05 }), firstLevel: "routine" }), "urgent");
+  assert.equal(careLevel({ ...mole, firstLevel: "nonsense" }), "routine"); // from an edited saved copy
+});
