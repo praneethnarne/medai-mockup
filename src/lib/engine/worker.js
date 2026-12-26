@@ -97,6 +97,8 @@ async function predict({ file, model, base }, onProgress) {
     kind: null,
     status,
     doubtSkin,
+    // Sent as a phone photo, but it looks as if it was taken through a clinic skin magnifier.
+    clinicLook: Boolean(meta.clinicCheck) && out.clinic.data[0] > 0,
     predicted: meta.classes[top],
     confidence: probs[top],
     triage,

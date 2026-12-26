@@ -12,6 +12,7 @@ import { REGIONS } from "../data/bodyRegions.js";
 import BODY_EVAL from "../data/bodySiteEval.json";
 import { CONDITIONS, DISCLAIMER, TRIAGE } from "../data/conditions.js";
 import { EMERGENCY, GROUPS } from "../data/groups.js";
+import { predictOnDevice } from "../lib/onDevice.js";
 import { NO_ROOM, deleteScan, trackSpot, updateScan, useStore } from "../lib/store.js";
 import { UNNAMED } from "../lib/places.js";
 import { careLevel, doubted, isGroupAnswer, riskOverridesType, spotCare, statusOf, titleOf, topRisk, warningSigns } from "../lib/triage.js";
@@ -160,9 +161,36 @@ function careReason(result) {
     return `You said it is ${signs.join(", ").toLowerCase()}. A doctor should look at that, whatever the photo shows.`;
   const risk = riskOverridesType(result);
   if (risk) return `Taken together, the ${RISK_WORDS[risk]} types score highest. A doctor needs to look at it.`;
-  if (doubted(result) && careLevel({ ...result, doubtSkin: false, shownAnyway: false, status: "answer" }) === "routine")
+  if (doubted(result) && careLevel({ ...result, doubtSkin: false, shownAnyway: false, clinicLook: false, status: "answer" }) === "routine")
     return "The app wasn't sure about this photo, so don't rely on a harmless answer.";
   return null;
+}
+
+/** Sent as a phone photo, but it looks like one from a clinic magnifier: offer the model made for those. */
+function ClinicPhoto({ result }) {
+  const [state, setState] = useState(null); // null | "busy" | "failed"
+  async function recheck() {
+    setState("busy");
+    try {
+      const photo = await (await fetch(result.photoUrl)).blob();
+      const next = await predictOnDevice(new File([photo], "photo.jpg", { type: photo.type }), { source: "dermatoscope" });
+      await updateScan(result.id, { ...next, id: result.id, photoUrl: result.photoUrl, source: "dermatoscope", shownAnyway: false });
+    } catch {
+      setState("failed");
+    }
+  }
+  return (
+    <div className="rounded-xl border border-prompt/30 bg-prompt-wash px-4 py-3 text-sm">
+      <p>
+        <span className="font-semibold text-prompt">This looks like a photo from a clinic skin magnifier.</span> It was checked as a phone
+        photo, and that can make a cancer look harmless.
+      </p>
+      <button type="button" disabled={state === "busy"} onClick={recheck} className="mt-3 min-h-11 rounded-lg bg-accent px-5 font-semibold text-on-accent hover:bg-accent-dark disabled:opacity-60">
+        {state === "busy" ? "Checking" : "Check it as a clinic photo"}
+      </button>
+      {state === "failed" && <p role="alert" className="mt-2">That didn't work. The first time, it needs a connection to load the model for clinic photos.</p>}
+    </div>
+  );
 }
 
 function BodySite({ region }) {
@@ -252,7 +280,8 @@ export default function Result() {
               </button>
             </div>
           )}
-          {doubted(result) && statusOf(result) !== "blank" && (
+          {result.clinicLook && statusOf(result) !== "blank" && <ClinicPhoto key={result.id} result={result} />}
+          {(result.doubtSkin || result.shownAnyway) && statusOf(result) !== "blank" && (
             <p className="rounded-xl border border-prompt/30 bg-prompt-wash px-4 py-3 text-sm">
               <span className="font-semibold text-prompt">Check the photo.</span> The app isn't sure it shows skin. If it does, a clearer one
               with skin showing all round the spot may help. The app makes this mistake more often with darker skin.

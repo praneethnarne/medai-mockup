@@ -1,6 +1,6 @@
 {
   "run": "pad_ft_effb0_phoneaug",
-  "version": "c40b460129b9",
+  "version": "a1bd7c03ef51",
   "arch": "efficientnet_b0",
   "imageSize": 224,
   "resize": 255,
@@ -37,5 +37,6 @@
   "threshold": 0.64,
   "calibrated": true,
   "oodThreshold": 2734.7045324570545,
-  "skinGate": true
+  "skinGate": true,
+  "clinicCheck": true
 }

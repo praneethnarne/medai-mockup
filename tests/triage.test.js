@@ -60,9 +60,11 @@ test("doubting that a photo is skin never hides the result, and never lowers the
   assert.equal(d.status, "answer");
   for (const type of Object.keys(CONDITIONS)) {
     const plain = careLevel(result({ [type]: 1 }));
-    const doubtful = careLevel(result({ [type]: 1 }, { doubtSkin: true }));
-    assert.notEqual(doubtful, "routine");
-    assert.ok(ORDER.indexOf(doubtful) >= ORDER.indexOf(plain), type);
+    for (const doubt of ["doubtSkin", "clinicLook"]) {
+      const doubtful = careLevel(result({ [type]: 1 }, { [doubt]: true }));
+      assert.notEqual(doubtful, "routine");
+      assert.ok(ORDER.indexOf(doubtful) >= ORDER.indexOf(plain), type);
+    }
   }
 });
 

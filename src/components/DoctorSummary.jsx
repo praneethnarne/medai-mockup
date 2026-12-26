@@ -1,6 +1,6 @@
 import { REGIONS } from "../data/bodyRegions.js";
 import { DISCLAIMER, TRIAGE, clinicalName } from "../data/conditions.js";
-import { SYMPTOMS, careLevel, doubted, isGroupAnswer, statusOf, titleOf } from "../lib/triage.js";
+import { SYMPTOMS, careLevel, isGroupAnswer, statusOf, titleOf } from "../lib/triage.js";
 import evaluation from "../data/evaluation.json";
 
 const pct = (v) => `${Math.round(v * 100)}%`;
@@ -53,7 +53,8 @@ export default function DoctorSummary({ result, spot, earlier = [], warned = nul
           {TRIAGE[warned.level].label.toLowerCase()}. The app keeps to that advice.
         </p>
       )}
-      {doubted(result) && <p>The app was not sure this photo shows skin, so its result is less reliable.</p>}
+      {(result.doubtSkin || result.shownAnyway) && <p>The app was not sure this photo shows skin, so its result is less reliable.</p>}
+      {result.clinicLook && <p>This looks like a photo from a clinic skin magnifier, but it was checked as a phone photo, so its result is less reliable.</p>}
       {statusOf(result) !== "blank" && result.triage && (
         <p>
           Risk group: cancer {pct(result.triage.malignant ?? 0)}, pre-cancer {pct(result.triage.indeterminate ?? 0)}, harmless{" "}
