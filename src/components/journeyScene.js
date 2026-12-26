@@ -532,9 +532,9 @@ export async function createJourney(canvas, { example, start: chosen, pins, case
     const h = canvas.clientHeight;
     const slide = OFFSET[from] + (OFFSET[to] - OFFSET[from]) * ease(clamp(k));
     const middle = ramp(s, CASES, LENS);
-    if (narrow()) camera.setViewOffset(w, h, 0, h * 0.17 * (1 - middle), w, h);
+    if (narrow()) camera.setViewOffset(w, h, 0, h * (h < 640 ? 0.21 : 0.17) * (1 - middle), w, h);
     else camera.setViewOffset(w, h, -w * slide, 0, w, h);
-    camera.position.set(lean.x * 0.35, lean.y * 0.22, DISTANCE * (narrow() ? Math.max(1, 0.86 / camera.aspect) * clamp(760 / h, 1, 1.35) : 1));
+    camera.position.set(lean.x * 0.35, lean.y * 0.22, DISTANCE * (narrow() ? Math.max(1.42, 0.86 / camera.aspect) * (1 + (clamp(760 / h, 1, 1.35) - 1) * (1 - middle)) : 1));
     camera.lookAt(0, 0, 0);
     camera.updateMatrixWorld();
     renderer.render(scene, camera);

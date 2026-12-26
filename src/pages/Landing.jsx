@@ -17,7 +17,7 @@ import LandingFlat, { EXAMPLES, FACTS, HEADER, RISK } from "./LandingFlat.jsx";
 // Where the three example photos sit on the figure. Only an example: the dataset gives no exact place.
 const PLACES = { carcinoma: "face", melanoma: "l_upper_arm", mole: "abdomen" };
 const STOPS = ["Start", "The photo", "Where it looked", "Inside the model", "The answer", "Real cases", "Your turn"];
-const [BODY, , , LAYERS, , CASES, LAST] = STOPS.keys();
+const [, , , LAYERS, , CASES, LAST] = STOPS.keys();
 const LONG = [1.25, 1.6, 1.6, 4.2, 1.6, 1.9, 1.15]; // how long each part stays, in windows
 const TONE = { urgent: "text-urgent", prompt: "text-prompt", routine: "text-ink" };
 const COLOUR = { malignant: "text-urgent", indeterminate: "text-prompt", benign: "text-accent-dark" };
@@ -32,8 +32,8 @@ const files = (id) => {
 };
 
 const cta = "pointer-events-auto flex min-h-12 items-center rounded-full bg-accent px-7 text-base font-semibold text-on-accent glow hover:bg-accent-dark";
-const title = "text-4xl font-extrabold leading-[1.05] tracking-tight sm:text-5xl xl:text-6xl";
-const words = "mt-4 max-w-md text-base text-ink/80 sm:text-lg";
+const title = "[@media(max-height:640px)]:max-md:text-2xl text-4xl font-extrabold leading-[1.05] tracking-tight sm:text-5xl xl:text-6xl";
+const words = "[@media(max-height:640px)]:max-md:mt-2 [@media(max-height:640px)]:max-md:text-sm mt-4 max-w-md text-base text-ink/80 sm:text-lg";
 
 function Stop({ i, sectionRef, children, middle }) {
   return (
@@ -103,6 +103,7 @@ function Journey({ onFlat }) {
   const first = useRef(shown);
   const [stop, setStop] = useState(0);
   const [layer, setLayer] = useState(0);
+  const [ownButton, setOwnButton] = useState(true); // the words on screen have their own "Check a spot"
   const [picked, setPicked] = useState(null);
 
   // Where the page is scrolled to: still while a part's words are up, moving between two parts.
@@ -120,9 +121,10 @@ function Journey({ onFlat }) {
       const away = Math.max(0, Math.abs(place - i) - 0.08) * 2.6;
       const box = el.querySelector("[data-words]");
       box.style.opacity = Math.max(0, 1 - away);
-      box.style.visibility = away >= 1 && !box.contains(document.activeElement) ? "hidden" : "visible";
+      box.toggleAttribute("data-off", away >= 1); // can't be pressed, but screen readers still read it
     });
     setStop(Math.round(place));
+    setOwnButton(place < 0.12 || place > LAST - 0.12);
     scene.current?.go(place, through, atOnce);
   }, []);
 
@@ -201,8 +203,8 @@ function Journey({ onFlat }) {
             </nav>
             <Link
               to="/detect"
-              tabIndex={stop === BODY || stop === LAST ? -1 : 0}
-              className={`flex min-h-11 items-center rounded-full bg-accent px-5 text-sm font-semibold text-on-accent hover:bg-accent-dark ${stop === BODY || stop === LAST ? "invisible" : ""}`}
+              tabIndex={ownButton ? -1 : 0}
+              className={`flex min-h-11 items-center rounded-full bg-accent px-5 text-sm font-semibold text-on-accent hover:bg-accent-dark ${ownButton ? "invisible" : ""}`}
             >
               Check a spot
             </Link>
@@ -281,7 +283,7 @@ function Journey({ onFlat }) {
               <Link to="/detect" className={cta}>Check a spot</Link>
               <Link to="/dashboard" className="pointer-events-auto flex min-h-11 items-center text-sm font-medium text-accent-dark hover:underline">Your scans</Link>
             </div>
-            <p className="mt-6 text-sm text-muted">Or pick an example spot and follow it through the model.</p>
+            <p className="mt-6 text-sm text-muted [@media(max-height:640px)]:max-md:hidden">Or pick an example spot and follow it through the model.</p>
           </Stop>
 
           <Stop i={1} sectionRef={at(1)}>
@@ -341,7 +343,9 @@ function Journey({ onFlat }) {
                 </div>
               ))}
             </dl>
-            <p className="mt-8 max-w-2xl text-lg">A spot that is changing needs a doctor, whatever any app says.</p>
+            <h2 className="mt-14 text-2xl font-bold tracking-tight">Keep track of every spot</h2>
+            <p className="mt-2 max-w-2xl text-lg text-ink/80">Mark it on the 3D body. In a month, photograph it again and slide between the two pictures.</p>
+            <p className="mt-3 max-w-2xl text-lg">A spot that is changing needs a doctor, whatever any app says.</p>
             <div className="mt-3 flex flex-wrap gap-x-8">
               <Link to="/about" className="inline-flex min-h-11 items-center font-medium text-accent-dark hover:underline">Every test result, weak spots included</Link>
               <Link to="/dashboard" className="inline-flex min-h-11 items-center font-medium text-accent-dark hover:underline">Your scans</Link>

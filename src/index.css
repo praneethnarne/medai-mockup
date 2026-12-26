@@ -53,6 +53,8 @@ h1, h2, h3 { letter-spacing: -0.02em; }
 a, button, summary { transition: background-color .15s, color .15s, box-shadow .15s, transform .15s; }
 .card-hover:hover { box-shadow: 0 6px 24px -12px rgb(20 24 31 / 0.25); transform: translateY(-1px); }
 @keyframes fade-up { from { transform: translateY(8px); } to { transform: none; } }
+/* Words of a part you have scrolled past. */
+[data-off] * { pointer-events: none; }
 .landing-hero,
 .result-hero { animation: fade-up .35s ease both; }
 

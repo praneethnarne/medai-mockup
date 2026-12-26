@@ -274,8 +274,11 @@ export default function Result() {
   const level = careLevel(result);
   const nTypes = Object.keys(result.probabilities ?? {}).length;
   const live = result.simulated === false;
-  const big = !group && statusOf(result) === "answer" && Boolean(result.heatUrl && result.cropUrl);
+
   const issues = result.quality?.issues ?? [];
+  // The big opening is for answers with nothing to warn about: a caution must be seen without scrolling.
+  const caution = result.looksLike || result.doubtSkin || result.shownAnyway || issues.length > 0;
+  const big = !group && !caution && statusOf(result) === "answer" && Boolean(result.heatUrl && result.cropUrl);
   const reason = careReason(result);
   const warned = spotCare([result, ...earlier]);
   const worstLevel = warned?.level ?? level; // an earlier warning about this spot still counts
@@ -286,7 +289,7 @@ export default function Result() {
   }
 
   return (
-    <Layout wide>
+    <Layout wide={big}>
       <DoctorSummary result={result} spot={spot} earlier={earlier} warned={warned && warned.from !== result ? warned : null} />
       <div className="print:hidden">
         <div className="mb-5 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
@@ -348,7 +351,7 @@ export default function Result() {
           )}
 
           {statusOf(result) !== "blank" && (result.heatUrl || result.focus) && (
-            <GradcamPanel photoUrl={result.photoUrl} imageUrl={result.photoUrl ?? result.imageUrl} focus={result.focus} cropUrl={result.cropUrl} heatUrl={result.heatUrl} flatOnly={big} />
+            <GradcamPanel key={String(big)} photoUrl={result.photoUrl} imageUrl={result.photoUrl ?? result.imageUrl} focus={result.focus} cropUrl={result.cropUrl} heatUrl={result.heatUrl} flatOnly={big} />
           )}
 
           {!group && statusOf(result) === "answer" && result.place && <KnownCases result={result} level={worstLevel} />}
