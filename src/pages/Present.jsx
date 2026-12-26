@@ -59,7 +59,7 @@ function Quiz({ part }) {
 function Live({ part }) {
   const [state, setState] = useState({ is: "waiting" });
   useEffect(() => {
-    if (!part) return;
+    if (!part) return setState({ is: "waiting" });
     let here = true;
     setState({ is: "running" });
     (async () => {
@@ -253,7 +253,12 @@ export default function Present() {
 
   return (
     <div className="flex h-dvh flex-col bg-ground">
-      <main ref={main} className="flex-1 overflow-y-auto [&_canvas]:outline-none">
+      <main
+        ref={main}
+        // After the slider is dragged with a mouse, the arrow keys go back to moving the talk.
+        onPointerUp={() => document.activeElement?.matches("input") && document.activeElement.blur()}
+        className="flex-1 overflow-y-auto [&_canvas]:outline-none"
+      >
         <div className="mx-auto flex min-h-full w-full max-w-[100rem] items-center px-6 py-8 sm:px-12"><Slide key={id} part={part} move={move} /></div>
       </main>
       <nav aria-label="Slides" className="flex items-center gap-1 px-4 pb-3 sm:px-10">

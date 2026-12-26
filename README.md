@@ -49,7 +49,8 @@ Tested in Chrome and in Safari's engine on a Mac (`tools/safari/drive.swift`). N
 - **Follows a spot over time**, with a slider between two photos and a calendar reminder. An earlier
   warning is never cancelled by a milder newer photo.
 - **Prints a one-page summary** for a doctor.
-- **Works offline** after the first visit (production build only).
+- **Works offline** once the model is on the device: open Check a spot or the talk once (production build only).
+- **Talk mode** at `/present`: the project as slides, with the live model and the 3D views. Arrow keys, space or a clicker; F for full screen.
 - **Shows its own test results**, weak spots included, on `/about`.
 
 Scans are deleted when the tab closes unless "Keep my scans on this device" is on. They can be saved

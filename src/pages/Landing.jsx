@@ -34,7 +34,7 @@ const called = (group) => cancerRow[groups.indexOf(group)];
 const FACTS = [
   [`${called("malignant")} of ${cancers}`, `skin cancers called cancer, in a test on ${n} phone photos it had never seen.`],
   [`${called("benign")} of ${cancers}`, "skin cancers called harmless in the same test. That is why it can't replace a doctor."],
-  ["0 uploads", "The model runs in your browser, so your photo stays with you. It even works offline.", "device"],
+  ["0 uploads", "The model runs in your browser, so your photo stays with you. After your first check it works offline too.", "device"],
 ];
 
 const HEADER = [["/cases", "Real cases"], ["/inside", "Inside the model"], ["/about", "How accurate is it?"]];
