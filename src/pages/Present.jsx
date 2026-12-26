@@ -14,6 +14,7 @@ import { onDeviceAvailable, predictOnDevice, preloadModel } from "../lib/onDevic
 import { HARMLESS_BAR, RISK_OF_TYPE, barFor, statusOf } from "../lib/triage.js";
 import useEngine from "../lib/useLive.js";
 import { STEPS } from "./Inside.jsx";
+import { BASE } from "../lib/base.js";
 
 const p = e.phone;
 const pct = (v) => `${Math.round(v * 100)}%`;
@@ -35,7 +36,7 @@ function Opening() {
         <h1 className={`mt-6 ${H}`}>A first check for a worrying skin spot</h1>
         <p className={`mt-6 ${P}`}>{mode === "device" ? "It runs on your own device. The photo never leaves it." : "It says what the spot most likely is, and what to do next."}</p>
       </div>
-      <Relief photo="/samples/melanoma_photo.jpg" heat="/samples/melanoma_heat.png" alt="A dark, uneven spot, raised where the model looked." />
+      <Relief photo={`${BASE}samples/melanoma_photo.jpg`} heat={`${BASE}samples/melanoma_heat.png`} alt="A dark, uneven spot, raised where the model looked." />
     </div>
   );
 }
@@ -48,7 +49,7 @@ function Quiz({ part }) {
       <ul className="mt-10 grid grid-cols-3 gap-4 sm:gap-8">
         {QUIZ.map(([id, name, risk]) => (
           <li key={id}>
-            <img src={`/samples/${id}_photo.jpg`} alt={part ? name : "A skin spot"} className={`aspect-square max-h-[50vh] w-full rounded-2xl object-cover ${part ? `ring-4 ${risk === "malignant" ? "ring-urgent" : "ring-accent"}` : ""}`} />
+            <img src={`${BASE}samples/${id}_photo.jpg`} alt={part ? name : "A skin spot"} className={`aspect-square max-h-[50vh] w-full rounded-2xl object-cover ${part ? `ring-4 ${risk === "malignant" ? "ring-urgent" : "ring-accent"}` : ""}`} />
             <p className={`mt-4 text-lg font-semibold sm:text-2xl ${part ? "" : "invisible"}`}>{name}<span className="block text-base font-normal text-muted sm:text-lg">{GROUPS[risk][0]}</span></p>
           </li>
         ))}
@@ -66,7 +67,7 @@ function Live({ part }) {
     setState({ is: "running" });
     (async () => {
       if (!(await onDeviceAvailable())) throw new Error("This copy of the site has no model to run.");
-      const photo = await (await fetch("/samples/example_melanoma.jpg")).blob();
+      const photo = await (await fetch(`${BASE}samples/example_melanoma.jpg`)).blob();
       return predictOnDevice(new File([photo], "photo.jpg", { type: photo.type }));
     })().then((result) => here && setState({ is: "done", result }), (err) => here && setState({ is: "failed", why: err.message }));
     return () => (here = false);
@@ -77,7 +78,7 @@ function Live({ part }) {
   return (
     <div className={two}>
       <div className={`relative mx-auto w-full max-w-[56vh] overflow-hidden rounded-3xl ${state.is === "running" ? "scan" : ""}`}>
-        <img src="/samples/melanoma_photo.jpg" alt="A dark, uneven spot" className="block aspect-square w-full object-cover" />
+        <img src={`${BASE}samples/melanoma_photo.jpg`} alt="A dark, uneven spot" className="block aspect-square w-full object-cover" />
       </div>
       <div aria-live="polite">
         <h1 className={H}>{r ? (sure ? c.name : "It isn't sure") : "Now the model's turn"}</h1>
@@ -208,7 +209,7 @@ function Closing() {
         </div>
         <p className="mt-10 text-sm text-muted">Photos: PAD-UFES-20 (CC BY 4.0), never seen in training.</p>
       </div>
-      <Relief photo="/samples/mole_photo.jpg" heat="/samples/mole_heat.png" alt="An ordinary mole, raised where the model looked." />
+      <Relief photo={`${BASE}samples/mole_photo.jpg`} heat={`${BASE}samples/mole_heat.png`} alt="An ordinary mole, raised where the model looked." />
     </div>
   );
 }

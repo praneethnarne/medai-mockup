@@ -6,6 +6,7 @@ import Layout from "../components/Layout.jsx";
 import { CONDITIONS } from "../data/conditions.js";
 import data from "../data/inside.json";
 import { RISK_OF_TYPE } from "../lib/triage.js";
+import { BASE } from "../lib/base.js";
 
 const PHOTOS = [["melanoma", "Melanoma"], ["mole", "Mole"], ["carcinoma", "Carcinoma"]];
 const [edges, second, third, fourth, final] = data.layers;
@@ -95,7 +96,7 @@ export default function Inside() {
                 onClick={() => setPhoto(id)}
                 className={`flex min-h-11 items-center gap-2 rounded-full border bg-ground/70 py-1 pl-1.5 pr-3 text-sm font-medium sm:pr-4 ${photo === id ? "border-accent/60 text-accent-dark" : "border-line text-ink/80 hover:text-ink"}`}
               >
-                <img src={`/samples/${id}_photo.jpg`} alt="" className="size-8 rounded-full object-cover max-[389px]:hidden" />
+                <img src={`${BASE}samples/${id}_photo.jpg`} alt="" className="size-8 rounded-full object-cover max-[389px]:hidden" />
                 <span className="max-[389px]:ps-2">{label}</span>
               </button>
             ))}

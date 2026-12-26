@@ -3,9 +3,10 @@
 // by src/lib/engine/worker.js, so a new version of the site does not download them again.
 const CACHE = "spotscope-site-__VERSION__";
 const FILES = ["__FILES__"];
+const ROOT = new URL("./", self.location).pathname; // "/" or the folder the site lives in
 // Files in /assets/ have a new name whenever they change. The rest must skip the browser's own
 // cache, or an old home page could be kept with the new files and fail offline.
-const fresh = (f) => (f.startsWith("/assets/") ? f : new Request(f, { cache: "reload" }));
+const fresh = (f) => (f.startsWith(`${ROOT}assets/`) ? f : new Request(f, { cache: "reload" }));
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES.map(fresh))).then(() => self.skipWaiting()));
@@ -44,8 +45,8 @@ self.addEventListener("fetch", (e) => {
   if (e.request.method !== "GET" || url.origin !== self.location.origin) return;
   if (e.request.mode === "navigate") {
     // Newest page when online, the kept one when not.
-    e.respondWith(newestOrKept(e.request, "/"));
-  } else if (url.pathname.startsWith("/models/")) {
+    e.respondWith(newestOrKept(e.request, ROOT));
+  } else if (url.pathname.startsWith(`${ROOT}models/`)) {
     // The newest description when the network answers, because a kept one could describe an older
     // model file. The model store only ever uses the two as a matching pair.
     if (FILES.includes(url.pathname)) e.respondWith(newestOrKept(e.request, url.pathname));

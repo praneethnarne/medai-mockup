@@ -4,22 +4,25 @@ import { readFileSync } from "node:fs";
 import { mock, test } from "node:test";
 import vm from "node:vm";
 
-const source = readFileSync(new URL("../public/sw.js", import.meta.url), "utf8")
-  .replace(/const FILES = .*;/, 'const FILES = ["/", "/models/m.json", "/assets/a.js"];');
-assert.ok(source.includes('"/assets/a.js"'), "sw.js no longer has a FILES line to fill in");
+const code = readFileSync(new URL("../public/sw.js", import.meta.url), "utf8");
+assert.match(code, /const FILES = .*;/, "sw.js no longer has a FILES line to fill in");
 
-function worker(network, kept = { "/": "kept page", "/models/m.json": "kept description", "/assets/a.js": "kept file" }) {
+// At the top of an address, and in a folder as on GitHub Pages.
+for (const root of ["/", "/medai-mockup/"]) {
+const source = code.replace(/const FILES = .*;/, `const FILES = ${JSON.stringify(["", "models/m.json", "assets/a.js"].map((f) => root + f))};`);
+
+function worker(network, kept = { [root]: "kept page", [`${root}models/m.json`]: "kept description", [`${root}assets/a.js`]: "kept file" }) {
   const on = {};
   let asked = 0;
   vm.runInNewContext(source, {
-    self: { addEventListener: (k, f) => (on[k] = f), location: { origin: "https://site" } },
+    self: { addEventListener: (k, f) => (on[k] = f), location: { origin: "https://site", href: `https://site${root}sw.js`, toString() { return this.href; } } },
     caches: { match: async (path) => kept[path] },
     fetch: () => { asked += 1; return network(); },
     URL, Request, setTimeout, clearTimeout, Date, Promise,
   });
   const get = (path, mode = "cors") => {
     let answer;
-    on.fetch({ request: { url: `https://site${path}`, method: "GET", mode }, respondWith: (p) => (answer = p) });
+    on.fetch({ request: { url: `https://site${root}${path.slice(1)}`, method: "GET", mode }, respondWith: (p) => (answer = p) });
     return answer;
   };
   return { get, asked: () => asked };
@@ -27,17 +30,17 @@ function worker(network, kept = { "/": "kept page", "/models/m.json": "kept desc
 const silent = () => new Promise(() => {});
 const settle = () => new Promise((r) => setImmediate(r));
 
-test("the newest page when the network answers", async () => {
+test(`the newest page when the network answers (${root})`, async () => {
   assert.equal(await worker(async () => "new page").get("/about", "navigate"), "new page");
 });
 
-test("the kept page when the network is off", async () => {
+test(`the kept page when the network is off (${root})`, async () => {
   const w = worker(async () => { throw new TypeError("offline"); });
   assert.equal(await w.get("/about", "navigate"), "kept page");
   assert.equal(await w.get("/models/m.json"), "kept description");
 });
 
-test("the kept page after three seconds of silence, then at once for a minute", async () => {
+test(`the kept page after three seconds of silence, then at once for a minute (${root})`, async () => {
   mock.timers.enable({ apis: ["setTimeout", "Date"], now: 1_000_000 });
   try {
     const w = worker(silent);
@@ -63,10 +66,15 @@ test("the kept page after three seconds of silence, then at once for a minute", 
   }
 });
 
-test("with nothing kept it waits for the network, however slow", async () => {
+test(`with nothing kept it waits for the network, however slow (${root})`, async () => {
   assert.equal(await worker(async () => "new page", {}).get("/", "navigate"), "new page");
 });
 
-test("the model file itself is left to the model store", () => {
+test(`the model file itself is left to the model store (${root})`, () => {
   assert.equal(worker(silent).get("/models/m.onnx"), undefined);
 });
+
+test(`a kept file is served from the device (${root})`, async () => {
+  assert.equal(await worker(silent).get("/assets/a.js"), "kept file");
+});
+}

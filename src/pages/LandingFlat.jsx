@@ -12,6 +12,7 @@ import evaluation from "../data/evaluation.json";
 import inside from "../data/inside.json";
 import examples from "../data/examples.json";
 import useEngine from "../lib/useLive.js";
+import { BASE } from "../lib/base.js";
 
 export const EXAMPLES = [
   ["melanoma", "Melanoma", "Phone photo of a dark, uneven spot on skin"],
@@ -45,20 +46,20 @@ function Strip({ name }) {
   const stages = inside.layers.length;
   return (
     <Link to="/inside" aria-label="Follow a photo through the model" className="grid grid-cols-7 gap-1.5 py-4 sm:gap-3">
-      <span className={tile} style={{ backgroundImage: `url(/samples/${name}_photo.jpg)` }} />
+      <span className={tile} style={{ backgroundImage: `url(${BASE}samples/${name}_photo.jpg)` }} />
       {inside.layers.map((l, row) => (
         <span
           key={l.signals}
           className={tile}
           style={{
-            backgroundImage: `url(/samples/${name}_inside.webp)`,
+            backgroundImage: `url(${BASE}samples/${name}_inside.webp)`,
             backgroundSize: `${inside.show * 100}% ${stages * 100}%`,
             backgroundPosition: `${(1 / (inside.show - 1)) * 100}% ${(row / (stages - 1)) * 100}%`,
             imageRendering: "pixelated",
           }}
         />
       ))}
-      <span className={tile} style={{ backgroundImage: `url(/samples/${name}_heat.png), url(/samples/${name}_photo.jpg)`, backgroundBlendMode: "hard-light" }} />
+      <span className={tile} style={{ backgroundImage: `url(${BASE}samples/${name}_heat.png), url(${BASE}samples/${name}_photo.jpg)`, backgroundBlendMode: "hard-light" }} />
     </Link>
   );
 }
@@ -113,7 +114,7 @@ export default function LandingFlat() {
           </div>
 
           <figure className="mx-auto w-full max-w-lg">
-            <Relief photo={`/samples/${shown}_photo.jpg`} heat={`/samples/${shown}_heat.png`} alt={`${EXAMPLES.find(([id]) => id === shown)[2]}, raised where the model looked.`} />
+            <Relief photo={`${BASE}samples/${shown}_photo.jpg`} heat={`${BASE}samples/${shown}_heat.png`} alt={`${EXAMPLES.find(([id]) => id === shown)[2]}, raised where the model looked.`} />
             <figcaption className="mt-4 border-t border-line pt-4">
               <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Example photo">
                 {EXAMPLES.map(([id, label]) => (
@@ -124,7 +125,7 @@ export default function LandingFlat() {
                     onClick={() => setShown(id)}
                     className={`flex min-h-11 items-center gap-2 rounded-full border py-1 pl-1.5 pr-4 text-sm font-medium ${shown === id ? "border-accent/50 bg-accent-wash text-accent-dark" : "border-line text-muted hover:text-ink"}`}
                   >
-                    <img src={`/samples/${id}_photo.jpg`} alt="" className="size-8 rounded-full object-cover" />
+                    <img src={`${BASE}samples/${id}_photo.jpg`} alt="" className="size-8 rounded-full object-cover" />
                     {label}
                   </button>
                 ))}

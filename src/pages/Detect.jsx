@@ -11,13 +11,14 @@ import { getOfferedServer, runPrediction, setServerUrl } from "../lib/predict.js
 import { preloadModel } from "../lib/onDevice.js";
 import useEngine from "../lib/useLive.js";
 import { keepOriginal, placeSpot, saveScan, useStore } from "../lib/store.js";
+import { BASE } from "../lib/base.js";
 
 // Phone photos from the PAD-UFES-20 test split (ISIC_2173198, ISIC_6388655, ISIC_1174207), CC BY,
 // Federal University of Espírito Santo. The model never trained on them.
 const EXAMPLES = [
-  ["/samples/example_mole.jpg", "Mole"],
-  ["/samples/example_melanoma.jpg", "Melanoma"],
-  ["/samples/example_carcinoma.jpg", "Carcinoma"],
+  [`${BASE}samples/example_mole.jpg`, "Mole"],
+  [`${BASE}samples/example_melanoma.jpg`, "Melanoma"],
+  [`${BASE}samples/example_carcinoma.jpg`, "Carcinoma"],
 ];
 
 function Card({ title, hint, children }) {

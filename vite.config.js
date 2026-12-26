@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { createReadStream, existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { copyFileSync, createReadStream, existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
@@ -19,6 +19,9 @@ const parityFiles = {
   },
 };
 
+// The folder the site lives in. GitHub Pages: SITE_BASE=/medai-mockup/ npm run build
+const BASE = process.env.SITE_BASE ?? "/";
+
 // Gives public/sw.js the list of built files to keep for offline use, and a version that changes
 // whenever any of them does.
 const offlineFiles = {
@@ -26,19 +29,32 @@ const offlineFiles = {
   apply: "build",
   closeBundle() {
     const list = (dir, keep = () => true) =>
-      existsSync(join("dist", dir)) ? readdirSync(join("dist", dir)).filter(keep).map((f) => `/${dir}/${f}`) : [];
-    const files = ["/", "/icon.svg", ...list("assets"), ...list("samples"), ...list("models", (f) => f.endsWith(".json"))];
+      existsSync(join("dist", dir)) ? readdirSync(join("dist", dir)).filter(keep).map((f) => `${dir}/${f}`) : [];
+    const files = ["", "icon.svg", ...list("assets"), ...list("samples"), ...list("models", (f) => f.endsWith(".json"))];
     const hash = createHash("sha256");
-    for (const f of files) hash.update(readFileSync(join("dist", f === "/" ? "index.html" : f)));
+    for (const f of files) hash.update(readFileSync(join("dist", f || "index.html")));
     const sw = readFileSync("dist/sw.js", "utf8")
       .replace("__VERSION__", hash.digest("hex").slice(0, 10))
-      .replace('["__FILES__"]', JSON.stringify(files));
+      .replace('["__FILES__"]', JSON.stringify(files.map((f) => BASE + f)));
     writeFileSync("dist/sw.js", sw);
   },
 };
 
+// GitHub Pages has no "send everything to index.html" rule: each page needs a file of its own, and
+// 404.html catches the rest (one result, one spot). .nojekyll makes it serve the files untouched.
+const pagesFiles = {
+  name: "github-pages-files",
+  apply: "build",
+  closeBundle() {
+    if (BASE === "/") return;
+    for (const page of ["dashboard", "detect", "cases", "inside", "present", "about", "404"]) copyFileSync("dist/index.html", `dist/${page}.html`);
+    writeFileSync("dist/.nojekyll", "");
+  },
+};
+
 export default defineConfig({
-  plugins: [react(), tailwindcss(), parityFiles, offlineFiles],
+  base: BASE,
+  plugins: [react(), tailwindcss(), parityFiles, offlineFiles, pagesFiles],
   // onnxruntime-web finds its .wasm next to its own files, which pre-bundling would break.
   optimizeDeps: { exclude: ["onnxruntime-web"] },
   worker: { format: "es" },

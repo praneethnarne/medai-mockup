@@ -13,6 +13,7 @@ import { RISK_OF_TYPE } from "../lib/triage.js";
 import useEngine from "../lib/useLive.js";
 import { STEPS } from "./Inside.jsx";
 import LandingFlat, { EXAMPLES, FACTS, HEADER, RISK } from "./LandingFlat.jsx";
+import { BASE } from "../lib/base.js";
 
 // Where the three example photos sit on the figure. Only an example: the dataset gives no exact place.
 const PLACES = { carcinoma: "face", melanoma: "l_upper_arm", mole: "abdomen" };
@@ -26,7 +27,7 @@ const strongest = (id) => Object.entries(examples[id].triage).reduce((a, b) => (
 const files = (id) => {
   const [group, score] = strongest(id);
   return {
-    photo: `/samples/${id}_photo.jpg`, heat: `/samples/${id}_heat.png`, sheet: `/samples/${id}_inside.webp`,
+    photo: `${BASE}samples/${id}_photo.jpg`, heat: `${BASE}samples/${id}_heat.png`, sheet: `${BASE}samples/${id}_inside.webp`,
     tile: inside.tile, layers: inside.layers.length, words: `${Math.round(score * 100)}%`, group,
   };
 };
@@ -56,7 +57,7 @@ function Photos({ shown, onPick }) {
           onClick={() => onPick(id)}
           className={`flex min-h-11 items-center gap-2 rounded-full border py-1 pl-1.5 pr-4 text-sm font-medium backdrop-blur ${shown === id ? "border-accent/60 bg-accent-wash/80 text-accent-dark" : "border-line bg-ground/60 text-ink/80 hover:text-ink"}`}
         >
-          <img src={`/samples/${id}_photo.jpg`} alt="" className="size-8 rounded-full object-cover" />
+          <img src={`${BASE}samples/${id}_photo.jpg`} alt="" className="size-8 rounded-full object-cover" />
           {label}
         </button>
       ))}
@@ -266,7 +267,7 @@ function Journey({ onFlat }) {
                   }}
                   className="absolute left-4 top-0 flex min-h-11 w-max -translate-y-1/2 items-center gap-2 whitespace-nowrap rounded-full border border-line bg-ground/70 py-1 pl-1 pr-4 text-sm font-medium backdrop-blur hover:border-accent/60 hover:text-accent-dark"
                 >
-                  <img src={`/samples/${id}_photo.jpg`} alt="" className="size-8 rounded-full object-cover" />
+                  <img src={`${BASE}samples/${id}_photo.jpg`} alt="" className="size-8 rounded-full object-cover" />
                   {label}
                 </button>
               </div>

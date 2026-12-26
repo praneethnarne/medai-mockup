@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import data from "../data/inside.json";
+import { BASE } from "../lib/base.js";
 
 /**
  * One photo on its way through the model, in 3D, showing stop number `step`. Give it key={photo}:
@@ -21,7 +22,7 @@ export default function InsideView({ photo, step, scores, onSwipe, full = false,
     const flat = () => alive && setState("flat");
     import("./insideScene.js")
       .then(({ createInside }) => alive && createInside(canvasRef.current, {
-        photo: `/samples/${photo}_photo.jpg`, heat: `/samples/${photo}_heat.png`, sheet: `/samples/${photo}_inside.webp`,
+        photo: `${BASE}samples/${photo}_photo.jpg`, heat: `${BASE}samples/${photo}_heat.png`, sheet: `${BASE}samples/${photo}_inside.webp`,
         tile: data.tile, layers: data.layers.length, scores, step: start.current, still, full, gap: gapRef?.current, onLost: flat,
       }))
       .then((s) => {
@@ -88,7 +89,7 @@ function Flat({ photo, step }) {
           <span
             key={i}
             style={{
-              backgroundImage: `url(/samples/${photo}_inside.webp)`,
+              backgroundImage: `url(${BASE}samples/${photo}_inside.webp)`,
               backgroundSize: `${data.show * 100}% ${data.layers.length * 100}%`,
               backgroundPosition: `${(i / (data.show - 1)) * 100}% ${(row / (data.layers.length - 1)) * 100}%`,
             }}
@@ -98,8 +99,8 @@ function Flat({ photo, step }) {
     );
   return (
     <div className="relative mx-auto h-full aspect-square max-w-full p-3">
-      <img src={`/samples/${photo}_photo.jpg`} alt="" className="size-full rounded-lg object-cover" />
-      {step === data.layers.length + 1 && <img src={`/samples/${photo}_heat.png`} alt="" className="absolute inset-3 opacity-65" style={{ width: "calc(100% - 1.5rem)" }} />}
+      <img src={`${BASE}samples/${photo}_photo.jpg`} alt="" className="size-full rounded-lg object-cover" />
+      {step === data.layers.length + 1 && <img src={`${BASE}samples/${photo}_heat.png`} alt="" className="absolute inset-3 opacity-65" style={{ width: "calc(100% - 1.5rem)" }} />}
     </div>
   );
 }

@@ -1,6 +1,7 @@
 import { Component, useEffect, useRef } from "react";
 import { useLocation, useNavigationType } from "react-router-dom";
 import { titleFor } from "../lib/pageTitle.js";
+import { BASE } from "../lib/base.js";
 
 /** On every page change: a title of its own, start at the top, and tell screen readers. */
 export default function PageChange({ children }) {
@@ -33,7 +34,7 @@ class Catch extends Component {
         <p className="mt-2 text-muted">Your saved scans aren't affected. If a spot worries you, don't wait for the app: see a doctor.</p>
         <div className="mt-6 flex flex-wrap gap-3">
           <button type="button" onClick={() => window.location.reload()} className="min-h-11 rounded-lg bg-accent px-5 text-sm font-semibold text-on-accent hover:bg-accent-dark">Try again</button>
-          <a href="/dashboard" className="flex min-h-11 items-center rounded-lg border border-line px-4 text-sm font-medium hover:bg-surface">Your scans</a>
+          <a href={`${BASE}dashboard`} className="flex min-h-11 items-center rounded-lg border border-line px-4 text-sm font-medium hover:bg-surface">Your scans</a>
         </div>
       </main>
     );

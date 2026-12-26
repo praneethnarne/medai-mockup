@@ -12,9 +12,15 @@ npm install
 npm run dev        # http://localhost:5180
 ```
 
+### Publish it
+
+Live at https://praneethnarne.github.io/medai-mockup/. To update it, commit, then run `tools/publish.sh`
+on a computer that has the model files. It builds here and replaces the `gh-pages` branch, which holds
+the built site and the two models. Don't let a host build from this branch: it would have no models.
+
 ### Get the model files
 
-The two `.onnx` files (11 MB each) are **not in git**, because their weights come partly from
+The two `.onnx` files (11 MB each) are **not on the source branches**, because their weights come partly from
 photos licensed CC BY-NC. Without them the site still opens, but it says "Simulation" on every
 screen and its results are made up. To create them, from a `medai` checkout that has the trained runs:
 
