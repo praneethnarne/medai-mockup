@@ -157,7 +157,9 @@ function Journey({ onFlat }) {
             const el = labels.current[id];
             if (!el) continue;
             const on = p.shown * (p.front ? 1 : 0.15);
-            el.style.transform = `translate(${p.x}px, ${p.y}px)`;
+            const button = el.firstElementChild;
+            const spare = el.parentElement.clientWidth - 4 - (p.x + button.offsetLeft + button.offsetWidth);
+            el.style.transform = `translate(${p.x + Math.min(0, spare)}px, ${p.y}px)`; // never past the edge of the screen
             el.style.opacity = on;
             el.style.visibility = on > 0.05 ? "visible" : "hidden";
           }
@@ -265,9 +267,9 @@ function Journey({ onFlat }) {
                     show(id);
                     jump(1);
                   }}
-                  className="absolute left-4 top-0 flex min-h-11 w-max -translate-y-1/2 items-center gap-2 whitespace-nowrap rounded-full border border-line bg-ground/70 py-1 pl-1 pr-4 text-sm font-medium backdrop-blur hover:border-accent/60 hover:text-accent-dark"
+                  className="absolute left-4 top-0 flex min-h-11 w-max -translate-y-1/2 items-center gap-2 whitespace-nowrap rounded-full border border-line bg-ground/70 py-1 pl-1 pr-4 text-sm max-md:left-3 max-md:gap-1.5 max-md:pr-3 [@media(max-height:640px)]:max-md:min-h-8 [@media(max-height:640px)]:max-md:py-0.5 font-medium backdrop-blur hover:border-accent/60 hover:text-accent-dark"
                 >
-                  <img src={`${BASE}samples/${id}_photo.jpg`} alt="" className="size-8 rounded-full object-cover" />
+                  <img src={`${BASE}samples/${id}_photo.jpg`} alt="" className="size-8 rounded-full object-cover max-md:size-6" />
                   {label}
                 </button>
               </div>
