@@ -29,7 +29,7 @@ export default function KnownCases({ result, level }) {
   if (!comparable(result, data)) return null;
   const risk = answerRisk(result);
   const { ids, same, most, right, show } = compare(result, data, risk, level);
-  const count = `${same === 0 ? "None" : same} of the ${data.k} closest ${same === 1 ? `is ${GROUP[risk].one}` : `are ${GROUP[risk].many}`}`;
+  const count = `${same === data.k ? `All ${same}` : `${same || "None"} of the ${data.k}`} closest ${same === 1 ? `is ${GROUP[risk].one}` : `are ${GROUP[risk].many}`}`;
 
   return (
     <Section title="The closest known cases" why={`Out of ${data.cases.length} real photos with a diagnosis, these look most like yours to the model. It never trained on them.`}>

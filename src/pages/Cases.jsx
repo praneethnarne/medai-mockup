@@ -60,8 +60,8 @@ export default function Cases() {
   const care = scan && spotCare(scan.spotId ? scans.filter((s) => s.spotId === scan.spotId) : [scan])?.level;
   const you = useMemo(() => {
     if (!comparable(scan, data) || statusOf(scan) !== "answer") return null;
-    const { ids, show } = compare(scan, data, answerRisk(scan), care);
-    return show ? { at: onMap(scan.place.at, data), photo: scan.photoUrl ?? scan.cropUrl, near: ids } : null;
+    const { ids, show, most } = compare(scan, data, answerRisk(scan), care);
+    return show ? { at: onMap(scan.place.at, data), photo: scan.photoUrl ?? scan.cropUrl, near: ids, most } : null;
   }, [scan, data, care]);
   const filter = choice ?? (you ? "near" : "all");
   const shown = useMemo(() => {
@@ -92,7 +92,11 @@ export default function Cases() {
         <p className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
           <Link to={`/result/${scan.id}`} className="inline-flex min-h-11 items-center font-medium text-accent-dark hover:underline">Your result: {titleOf(scan)}</Link>
           <TriageBadge triage={care} size="sm" />
-          <span className="text-muted">These cases don't change that advice.</span>
+          {you.most || care !== "routine" ? (
+            <span className="text-muted">These cases don't change that advice.</span>
+          ) : (
+            <span className="font-medium text-prompt">Most of these disagree with it. Show the spot to a doctor rather than relying on the result.</span>
+          )}
         </p>
       )}
 
