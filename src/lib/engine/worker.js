@@ -97,8 +97,8 @@ async function predict({ file, model, base }, onProgress) {
     kind: null,
     status,
     doubtSkin,
-    // Sent as a phone photo, but it looks as if it was taken through a clinic skin magnifier.
-    clinicLook: Boolean(meta.clinicCheck) && out.clinic.data[0] > 0,
+    // The kind of photo it looks like when that isn't the kind this model was made for.
+    looksLike: ["clinic", "phone"].find((kind) => meta[`${kind}Check`] && out[kind].data[0] > 0) ?? null,
     predicted: meta.classes[top],
     confidence: probs[top],
     triage,

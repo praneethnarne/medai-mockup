@@ -25,10 +25,12 @@ python backend/src/eval/export_browser.py --runs pad_ft_effb0_phoneaug ham_effb0
 # needs medai PR 82: the known cases, and the output that places a photo among them
 python backend/src/eval/similar_cases.py \
   --onnx ../medai-mockup/public/models/pad_ft_effb0_phoneaug.onnx --site ../medai-mockup
-# needs medai PR 85: notices a clinic magnifier photo sent as a phone photo.
-# It changes the file's version: copy the new one into src/data/cases.json and src/data/inside.json
-python backend/src/eval/clinic_photo.py \
-  --onnx ../medai-mockup/public/models/pad_ft_effb0_phoneaug.onnx --write
+# needs medai PR 85: each model notices a photo of the other kind.
+# This changes the version: copy the phone model's new one into src/data/cases.json and src/data/inside.json
+python backend/src/eval/wrong_setting.py --write \
+  --onnx ../medai-mockup/public/models/pad_ft_effb0_phoneaug.onnx
+python backend/src/eval/wrong_setting.py --write --model-for clinic \
+  --onnx ../medai-mockup/public/models/ham_effb0_colab.onnx
 ```
 
 Tested in Chrome and in Safari's engine on a Mac (`tools/safari/drive.swift`). Not on a real phone, and not in Firefox.
@@ -38,8 +40,8 @@ Tested in Chrome and in Safari's engine on a Mac (`tools/safari/drive.swift`). N
 - **Answers, or says it can't.** No answer when the score is too low, the photo is unlike anything
   in training, or it is blank. If a photo may not be skin, a caution is shown beside the result: that
   check wrongly doubts darker skin more often, so it never hides an answer.
-- **Notices the wrong setting.** A clinic magnifier photo sent as a phone photo gets a warning and a
-  one-press recheck with the right model.
+- **Notices the wrong setting.** A clinic magnifier photo sent as a phone photo, or the other way
+  round, gets a warning and a one-press recheck with the right model.
 - **Shows why, in 3D.** The photo rises where the model looked (Grad-CAM for the actual prediction).
 - **Compares it with real cases.** The five closest of 243 photos with a known diagnosis, and a 3D map
   of them all at `/cases`. They explain the answer or add doubt to it, and never change the advice.

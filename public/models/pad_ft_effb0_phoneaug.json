@@ -1,6 +1,6 @@
 {
   "run": "pad_ft_effb0_phoneaug",
-  "version": "a1bd7c03ef51",
+  "version": "837b3ef12490",
   "arch": "efficientnet_b0",
   "imageSize": 224,
   "resize": 255,

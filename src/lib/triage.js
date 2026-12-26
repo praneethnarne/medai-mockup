@@ -66,7 +66,7 @@ export function riskOverridesType(result) {
 export const answerRisk = (result) => riskOverridesType(result) ?? RISK_OF_TYPE[result.predicted];
 
 /** The photo itself is in doubt, so a harmless answer from it can't be relied on. */
-export const doubted = (r) => Boolean(r.doubtSkin || r.shownAnyway || r.clinicLook);
+export const doubted = (r) => Boolean(r.doubtSkin || r.shownAnyway || r.looksLike);
 
 /** routine | prompt | urgent */
 export function careLevel(result) {

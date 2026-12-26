@@ -54,7 +54,8 @@ export default function DoctorSummary({ result, spot, earlier = [], warned = nul
         </p>
       )}
       {(result.doubtSkin || result.shownAnyway) && <p>The app was not sure this photo shows skin, so its result is less reliable.</p>}
-      {result.clinicLook && <p>This looks like a photo from a clinic skin magnifier, but it was checked as a phone photo, so its result is less reliable.</p>}
+      {result.looksLike === "clinic" && <p>This looks like a photo from a clinic skin magnifier, but it was checked as a phone photo, so its result is less reliable.</p>}
+      {result.looksLike === "phone" && <p>This looks like a phone photo, but it was checked as one from a clinic skin magnifier, so its result is less reliable.</p>}
       {statusOf(result) !== "blank" && result.triage && (
         <p>
           Risk group: cancer {pct(result.triage.malignant ?? 0)}, pre-cancer {pct(result.triage.indeterminate ?? 0)}, harmless{" "}
