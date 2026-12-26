@@ -108,6 +108,16 @@
     "photos": 29,
     "calledHarmless": 14
   },
+  "biopsied": {
+    "n": 198,
+    "cancers": 163,
+    "preCancers": 25,
+    "preCancersCalled": {
+      "benign": 2,
+      "indeterminate": 5,
+      "malignant": 18
+    }
+  },
   "retake": {
     "retakes": 1665,
     "changed": 0.1339,

@@ -14,6 +14,7 @@ tone = load(f"{run}__skin_gate_by_tone.json")["fitzpatrick17k_by_band"]
 kinds = load(f"{run}__pad_ufes_20_test__by_type.json")["by_type"]
 again = load(f"{run}__pad_ufes_20_test__retake.json")
 sisters = load("pad_cv_effb0__val_types.json")["by_type"]["melanoma"]
+how = load(f"{run}__pad_ufes_20_test__subgroups.json")["slices"]["diagnosis_method"]["histopathology"]
 settings = {"clinic": load(f"{run}__wrong_setting.json"), "phone": load("ham_effb0_colab__wrong_setting.json")}
 folds = [load(f"pad_cv_effb0_f{k}__pad_cv_f{k}_test__triage.json") for k in range(5)]
 out = {
@@ -31,6 +32,9 @@ out = {
     },
     "cancerTypes": [{"type": k, "n": v["n"], "flagged": v["called"]["malignant"]} for k, v in kinds.items() if v["group"] == "malignant"],
     "melanomaFolds": {"n": sisters["n"], "photos": sisters["distinct_photos"], "calledHarmless": sisters["called_group"]["benign"]},
+    # Which test answers came from a biopsy. The rest were diagnosed by experts from the photo.
+    "biopsied": {"n": how["n"], "cancers": how["n_malignant"], "preCancers": how["class_support"]["indeterminate"],
+                 "preCancersCalled": dict(zip(t["class_names"], how["confusion_matrix"][1]))},
     "retake": {"retakes": again["n"] * again["retakes_each"], "changed": again["one_look"]["retakes_changed"],
                "swapped": again["one_look"]["retakes_swapped_harmless_and_cancer"]},
     "crossValidation": {"n": sum(x["n"] for x in folds), "accuracy": [x["accuracy"] for x in folds],
