@@ -49,6 +49,7 @@ function SaveCopy({ onSave, onClose }) {
         if (problem) return;
         setBusy(true);
         await onSave(password);
+        setBusy(false);
       }}
     >
       <label className="text-sm font-medium">
@@ -116,9 +117,14 @@ export default function Dashboard() {
   }
 
   async function save(password) {
-    const text = backupText({ scans, spots });
-    download(`spotscope-${isoDay(new Date())}.json`, "application/json", password ? await lock(text, password) : text);
-    setSaving(false);
+    setProblem(null);
+    try {
+      const text = backupText({ scans, spots });
+      download(`spotscope-${isoDay(new Date())}.json`, "application/json", password ? await lock(text, password) : text);
+      setSaving(false);
+    } catch {
+      setProblem("The copy couldn't be saved. Try again, or use another browser.");
+    }
   }
 
   async function pick(file) {
