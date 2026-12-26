@@ -26,9 +26,13 @@ self.addEventListener("activate", (e) => {
 const PATIENCE = 3000;
 let silentUntil = 0;
 
+// "no-cache" asks the site whether there is a newer one. Without it the browser may reuse a page for ten
+// minutes (GitHub Pages allows that), and people would go on using a release that was just undone.
+const newest = (request) => fetch(request, { cache: "no-cache" });
+
 async function newestOrKept(request, path) {
   const kept = await caches.match(path);
-  if (!kept) return fetch(request);
+  if (!kept) return newest(request);
   if (Date.now() < silentUntil) return kept;
   let timer;
   const waited = new Promise((resolve) => {
@@ -37,7 +41,7 @@ async function newestOrKept(request, path) {
       resolve(kept);
     }, PATIENCE);
   });
-  return Promise.race([fetch(request).catch(() => kept), waited]).finally(() => clearTimeout(timer));
+  return Promise.race([newest(request).catch(() => kept), waited]).finally(() => clearTimeout(timer));
 }
 
 self.addEventListener("fetch", (e) => {

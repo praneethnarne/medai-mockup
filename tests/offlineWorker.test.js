@@ -14,10 +14,11 @@ const source = code.replace(/const FILES = .*;/, `const FILES = ${JSON.stringify
 function worker(network, kept = { [root]: "kept page", [`${root}models/m.json`]: "kept description", [`${root}assets/a.js`]: "kept file" }) {
   const on = {};
   let asked = 0;
+  const how = [];
   vm.runInNewContext(source, {
     self: { addEventListener: (k, f) => (on[k] = f), location: { origin: "https://site", href: `https://site${root}sw.js`, toString() { return this.href; } } },
     caches: { match: async (path) => kept[path] },
-    fetch: () => { asked += 1; return network(); },
+    fetch: (_, options) => { asked += 1; how.push(options?.cache); return network(); },
     URL, Request, setTimeout, clearTimeout, Date, Promise,
   });
   const get = (path, mode = "cors") => {
@@ -25,13 +26,22 @@ function worker(network, kept = { [root]: "kept page", [`${root}models/m.json`]:
     on.fetch({ request: { url: `https://site${root}${path.slice(1)}`, method: "GET", mode }, respondWith: (p) => (answer = p) });
     return answer;
   };
-  return { get, asked: () => asked };
+  return { get, asked: () => asked, how };
 }
 const silent = () => new Promise(() => {});
 const settle = () => new Promise((r) => setImmediate(r));
 
 test(`the newest page when the network answers (${root})`, async () => {
   assert.equal(await worker(async () => "new page").get("/about", "navigate"), "new page");
+});
+
+test(`an update or an undone release reaches people on their next visit (${root})`, async () => {
+  for (const kept of [undefined, {}]) {
+    const w = worker(async () => "new page", kept);
+    await w.get("/about", "navigate");
+    await w.get("/models/m.json");
+    assert.deepEqual(w.how, ["no-cache", "no-cache"]); // else the browser may reuse the old one for ten minutes
+  }
 });
 
 test(`the kept page when the network is off (${root})`, async () => {
