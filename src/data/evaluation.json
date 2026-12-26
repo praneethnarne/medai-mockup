@@ -86,6 +86,23 @@
       }
     ]
   },
+  "cancerTypes": [
+    {
+      "type": "basal_cell_carcinoma",
+      "n": 133,
+      "flagged": 123
+    },
+    {
+      "type": "melanoma",
+      "n": 4,
+      "flagged": 4
+    },
+    {
+      "type": "squamous_cell_carcinoma",
+      "n": 26,
+      "flagged": 21
+    }
+  ],
   "crossValidation": {
     "n": 2298,
     "accuracy": [

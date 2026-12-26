@@ -11,6 +11,7 @@ t, c = load(f"{run}__pad_ufes_20_test__triage.json"), load(f"{run}__pad_ufes_20_
 f, x, b = load(f"{run}__fitzpatrick17k.json"), load(f"{run}__nonlesion_catch.json"), load("browser_export.json")
 g = load(f"{run}__skin_gate.json")
 tone = load(f"{run}__skin_gate_by_tone.json")["fitzpatrick17k_by_band"]
+kinds = load(f"{run}__pad_ufes_20_test__by_type.json")["by_type"]
 folds = [load(f"pad_cv_effb0_f{k}__pad_cv_f{k}_test__triage.json") for k in range(5)]
 out = {
     "source": "medai results/eval, copied by src/data/build_evaluation.py",
@@ -25,6 +26,7 @@ out = {
         "malignantCaughtOrReferred": c["test"]["malignant_caught_or_referred"],
         "reliability": c["reliability_test"]["after"],
     },
+    "cancerTypes": [{"type": k, "n": v["n"], "flagged": v["called"]["malignant"]} for k, v in kinds.items() if v["group"] == "malignant"],
     "crossValidation": {"n": sum(x["n"] for x in folds), "accuracy": [x["accuracy"] for x in folds],
                         "malignantRecall": [x["per_class"]["malignant"]["recall"] for x in folds]},
     "skinTone": [{"group": g, "nMalignant": v["n_malignant"], "malignantRecall": v["malignant_recall"]}

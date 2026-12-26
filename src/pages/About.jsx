@@ -52,6 +52,11 @@ function Bar({ label, value, note }) {
 
 const SKIN = { "I-II": "Lighter skin (types I to II)", "III-IV": "Medium skin (types III to IV)", "V-VI": "Darker skin (types V to VI)" };
 
+const kind = (type) => {
+  const t = e.cancerTypes.find((c) => c.type === type);
+  return `${t.flagged} of ${t.n}`;
+};
+
 export default function About() {
   const missed = p.confusion[p.groups.indexOf("malignant")][p.groups.indexOf("benign")];
   const cancers = p.confusion[p.groups.indexOf("malignant")].reduce((a, b) => a + b, 0);
@@ -82,6 +87,13 @@ export default function About() {
           <p className="max-w-2xl text-muted">
             Below a score of {pct(p.threshold)} it gives no answer and sends you to a doctor. In the test it answered {pct(p.answered)} of photos.
             Counting those referrals, {pct(p.malignantCaughtOrReferred)} of cancers were either flagged or sent to a doctor.
+          </p>
+        </Section>
+
+        <Section title="It hasn't been tested on enough melanomas">
+          <p className="max-w-2xl text-muted">
+            It flagged {kind("basal_cell_carcinoma")} basal cell carcinomas, {kind("squamous_cell_carcinoma")} squamous cell carcinomas and {kind("melanoma")} melanomas.
+            So few melanomas can't show how well it finds the most dangerous kind. A mole that is new, changing or unlike your others needs a doctor, whatever this says.
           </p>
         </Section>
 
