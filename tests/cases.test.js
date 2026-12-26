@@ -54,8 +54,8 @@ test("a known case below the threshold counts as no answer, not a wrong one", ()
 });
 
 test("how often it was right, by whether most cases agreed", () => {
-  assert.equal(trackRecord(small, true), 0.9);
-  assert.equal(trackRecord(small, false), 0.25);
+  assert.deepEqual(trackRecord(small, true), { right: 9, n: 10 });
+  assert.deepEqual(trackRecord(small, false), { right: 1, n: 4 });
 });
 
 test("results from another model file, or without a place, are not compared", () => {

@@ -11,7 +11,6 @@ export const GROUP = {
   indeterminate: { label: "Pre-cancer", dot: "bg-prompt", many: "pre-cancers", one: "a pre-cancer" },
   benign: { label: "Harmless", dot: "bg-accent", many: "harmless", one: "harmless" },
 };
-const pct = (v) => `${Math.round(v * 100)}%`;
 
 export function useCases() {
   const [data, setData] = useState(null);
@@ -28,7 +27,7 @@ export default function KnownCases({ result, level }) {
   const data = useCases();
   if (!comparable(result, data)) return null;
   const risk = answerRisk(result);
-  const { ids, same, most, right, show, silent } = compare(result, data, risk, level);
+  const { ids, same, most, record, show, silent } = compare(result, data, risk, level);
   if (silent) return null;
   const count = `${same === data.k ? `All ${same}` : `${same || "None"} of the ${data.k}`} closest ${same === 1 ? `is ${GROUP[risk].one}` : `are ${GROUP[risk].many}`}`;
 
@@ -51,11 +50,11 @@ export default function KnownCases({ result, level }) {
       )}
       <p className={`text-sm ${show ? "mt-4" : ""} ${most ? "text-muted" : "rounded-xl border border-prompt/30 bg-prompt-wash px-4 py-3"}`}>
         {most ? (
-          <>{count}, like the answer. On {data.nTest} other photos it answered, it was right {pct(right)} of the time when most cases agreed.</>
+          <>{count}, like the answer. On {data.nTest} other photos it answered, it was right {record.right} of {record.n} times when most cases agreed.</>
         ) : (
           <>
             <span className="font-semibold text-prompt">{count}, so this answer is less certain.</span>{" "}
-            On {data.nTest} other photos it answered, it was right only {pct(right)} of the time when most disagreed.{" "}
+            On {data.nTest} other photos it answered, it was right only {record.right} of {record.n} times when most disagreed.{" "}
             {level === "routine" ? "Show it to a doctor rather than relying on it." : "The advice above still stands."}
           </>
         )}

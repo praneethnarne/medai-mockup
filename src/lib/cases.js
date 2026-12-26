@@ -31,7 +31,7 @@ export const comparable = (result, data) =>
 export function trackRecord({ byAgreement, k }, most) {
   const rows = byAgreement.filter((r) => r.agree > k / 2 === most);
   const sum = (key) => rows.reduce((a, r) => a + r[key], 0);
-  return sum("right") / sum("n");
+  return { right: sum("right"), n: sum("n") };
 }
 
 /**
@@ -47,7 +47,7 @@ export function compare(result, data, risk, level) {
   const harmless = ids.filter((i) => RISK_OF_TYPE[data.cases[i].type] === "benign").length;
   const most = same > data.k / 2;
   const show = level === "routine" || harmless <= data.k / 2;
-  return { ids, same, most, right: trackRecord(data, most), show, silent: !show && most };
+  return { ids, same, most, record: trackRecord(data, most), show, silent: !show && most };
 }
 
 /** What the model said about a known case: its risk group, or null where it would give no answer. */
