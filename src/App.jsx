@@ -7,6 +7,7 @@ import Detect from "./pages/Detect.jsx";
 import Result from "./pages/Result.jsx";
 import Spot from "./pages/Spot.jsx";
 import Cases from "./pages/Cases.jsx";
+import Inside from "./pages/Inside.jsx";
 import About from "./pages/About.jsx";
 import NotFound from "./pages/NotFound.jsx";
 
@@ -21,6 +22,7 @@ export default function App() {
       <Route path="/result/:id" element={<Result />} />
       <Route path="/spot/:id" element={<Spot />} />
       <Route path="/cases" element={<Cases />} />
+      <Route path="/inside" element={<Inside />} />
       <Route path="/about" element={<About />} />
       <Route path="*" element={<NotFound />} />
     </Routes>

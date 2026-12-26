@@ -129,7 +129,8 @@ export default function Cases() {
             ))}
           </ul>
         ) : (
-          <CasesMap data={data} looks={looks} you={you} onPick={setPicked} onFlat={onFlat} className="h-[min(26rem,65vh)] rounded-2xl border border-line sm:h-[min(38rem,70vh)]" />
+          // The key gives a fresh canvas if your photo arrives after the map: a released one can't be reused.
+          <CasesMap key={you ? scan.id : "all"} data={data} looks={looks} you={you} onPick={setPicked} onFlat={onFlat} className="h-[min(26rem,65vh)] rounded-2xl border border-line sm:h-[min(38rem,70vh)]" />
         )}
         <aside className="rounded-2xl border border-line bg-surface p-5" aria-live="polite">
           {picked != null && data ? (

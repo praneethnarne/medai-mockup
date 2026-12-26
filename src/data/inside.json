@@ -1,0 +1,68 @@
+{
+  "model": "c40b460129b9",
+  "show": 16,
+  "tile": 112,
+  "layers": [
+    {
+      "signals": 32,
+      "size": 112
+    },
+    {
+      "signals": 24,
+      "size": 56
+    },
+    {
+      "signals": 40,
+      "size": 28
+    },
+    {
+      "signals": 112,
+      "size": 14
+    },
+    {
+      "signals": 1280,
+      "size": 7
+    }
+  ],
+  "photos": {
+    "melanoma": {
+      "predicted": "mel",
+      "scores": {
+        "nv": 0.0013,
+        "bkl": 0.0521,
+        "akiec": 0.0001,
+        "bcc": 0.0,
+        "scc": 0.0,
+        "mel": 0.9464,
+        "vasc": 0.0,
+        "df": 0.0
+      }
+    },
+    "mole": {
+      "predicted": "nv",
+      "scores": {
+        "nv": 0.9882,
+        "bkl": 0.0061,
+        "akiec": 0.0004,
+        "bcc": 0.0007,
+        "scc": 0.0012,
+        "mel": 0.0033,
+        "vasc": 0.0,
+        "df": 0.0
+      }
+    },
+    "carcinoma": {
+      "predicted": "bcc",
+      "scores": {
+        "nv": 0.0092,
+        "bkl": 0.0042,
+        "akiec": 0.0356,
+        "bcc": 0.8477,
+        "scc": 0.0372,
+        "mel": 0.0615,
+        "vasc": 0.0036,
+        "df": 0.0011
+      }
+    }
+  }
+}

@@ -151,7 +151,10 @@ export default function Landing() {
               </div>
             ))}
           </dl>
-          <Link to="/about" className="mt-6 inline-flex min-h-11 items-center font-medium text-accent-dark hover:underline">Every test result, weak spots included</Link>
+          <div className="mt-6 flex flex-wrap gap-x-8">
+            <Link to="/about" className="inline-flex min-h-11 items-center font-medium text-accent-dark hover:underline">Every test result, weak spots included</Link>
+            <Link to="/inside" className="inline-flex min-h-11 items-center font-medium text-accent-dark hover:underline">See inside the model</Link>
+          </div>
         </section>
       </main>
 

@@ -62,6 +62,7 @@ export default function About() {
         On {p.n} phone photos it had never seen, it picked the right risk group {pct(p.accuracy)} of the time. It called {missed} of {cancers} cancers
         harmless. That is why it can't replace a doctor.
       </p>
+      <Link to="/inside" className="mt-2 inline-flex min-h-11 items-center font-medium text-accent-dark hover:underline">See how it works, step by step in 3D</Link>
 
       <div className="mt-8 flex flex-col gap-5">
         <Section title="Every test photo, one dot each" why="The colour is what the model called it. All one colour would be perfect.">
