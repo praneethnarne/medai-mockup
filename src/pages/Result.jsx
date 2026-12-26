@@ -5,6 +5,7 @@ import GradcamPanel from "../components/GradcamPanel.jsx";
 import CareGuidance from "../components/CareGuidance.jsx";
 import DoctorSummary from "../components/DoctorSummary.jsx";
 import KnownCases from "../components/KnownCases.jsx";
+import Relief from "../components/Relief.jsx";
 import ProbabilityBars from "../components/ProbabilityBars.jsx";
 import Section, { More } from "../components/Section.jsx";
 import SymptomPicker from "../components/SymptomPicker.jsx";
@@ -130,6 +131,29 @@ function Hero({ result }) {
   );
 }
 
+const TONE = { urgent: "text-urgent", prompt: "text-prompt", routine: "text-ink" };
+
+/** An answer with a real heatmap opens on the photo itself, in 3D. The advice is up here too, not only further down. */
+function BigHero({ result, level }) {
+  const h = headline(result);
+  return (
+    <section className="result-hero relative grid items-center gap-x-10 gap-y-4 lg:min-h-[calc(100svh-13rem)] lg:grid-cols-[1fr_1.25fr]">
+      <div aria-hidden="true" className="absolute -inset-x-6 -inset-y-10 -z-10 lg:left-1/3" style={{ background: "radial-gradient(closest-side, rgb(18 60 66 / 0.7), rgb(9 24 32 / 0.4) 55%, transparent)" }} />
+      <div className="min-w-0">
+        <p className="text-sm font-medium text-muted">{h.over}</p>
+        <h1 className="mt-1 text-4xl font-extrabold leading-[1.05] tracking-tight sm:text-5xl xl:text-6xl">{h.title}</h1>
+        {h.clinical && <p className="mt-1 text-sm text-muted">Doctors call it {lower(h.clinical)}</p>}
+        <p className={`mt-4 text-xl font-semibold ${TONE[level]}`}>{TRIAGE[level].label}</p>
+        <p className="mt-3 max-w-xl text-base text-ink/80">{h.text}</p>
+        <div className="mt-6 max-w-md"><RiskMeter result={result} /></div>
+      </div>
+      <div>
+        <Relief photo={result.cropUrl} whole={result.photoUrl} heat={result.heatUrl} alt="Your photo, raised where the model looked." className="aspect-[5/4] lg:aspect-auto lg:h-[min(40rem,64svh)]" />
+      </div>
+    </section>
+  );
+}
+
 function GroupGuidance({ group, confidence }) {
   const g = GROUPS[group];
   return (
@@ -250,6 +274,7 @@ export default function Result() {
   const level = careLevel(result);
   const nTypes = Object.keys(result.probabilities ?? {}).length;
   const live = result.simulated === false;
+  const big = !group && statusOf(result) === "answer" && Boolean(result.heatUrl && result.cropUrl);
   const issues = result.quality?.issues ?? [];
   const reason = careReason(result);
   const warned = spotCare([result, ...earlier]);
@@ -261,7 +286,7 @@ export default function Result() {
   }
 
   return (
-    <Layout>
+    <Layout wide>
       <DoctorSummary result={result} spot={spot} earlier={earlier} warned={warned && warned.from !== result ? warned : null} />
       <div className="print:hidden">
         <div className="mb-5 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
@@ -285,8 +310,11 @@ export default function Result() {
           </p>
         )}
 
-        <div className="flex flex-col gap-4">
-          {group ? <GroupGuidance group={result.kind.top} confidence={result.kind.confidence} /> : <Hero result={result} />}
+        <div className={big ? "" : "mx-auto max-w-4xl"}>
+          {group ? <GroupGuidance group={result.kind.top} confidence={result.kind.confidence} /> : big ? <BigHero result={result} level={level} /> : <Hero result={result} />}
+        </div>
+
+        <div className="mx-auto mt-4 flex max-w-4xl flex-col gap-4">
 
           {statusOf(result) === "blank" && (
             <div className="flex flex-wrap gap-3">
@@ -320,7 +348,7 @@ export default function Result() {
           )}
 
           {statusOf(result) !== "blank" && (result.heatUrl || result.focus) && (
-            <GradcamPanel photoUrl={result.photoUrl} imageUrl={result.photoUrl ?? result.imageUrl} focus={result.focus} cropUrl={result.cropUrl} heatUrl={result.heatUrl} />
+            <GradcamPanel photoUrl={result.photoUrl} imageUrl={result.photoUrl ?? result.imageUrl} focus={result.focus} cropUrl={result.cropUrl} heatUrl={result.heatUrl} flatOnly={big} />
           )}
 
           {!group && statusOf(result) === "answer" && result.place && <KnownCases result={result} level={worstLevel} />}
@@ -373,7 +401,7 @@ export default function Result() {
           </More>
         </div>
 
-        <div className="mt-6 flex flex-wrap items-center gap-3">
+        <div className="mx-auto mt-6 flex max-w-4xl flex-wrap items-center gap-3">
           <Link to={spot ? `/detect?spot=${spot.id}` : "/detect"} className="flex min-h-12 items-center rounded-lg bg-accent px-6 font-semibold text-on-accent hover:bg-accent-dark">
             Check another photo
           </Link>
@@ -395,7 +423,7 @@ export default function Result() {
             <button type="button" onClick={() => setConfirming(true)} className="min-h-11 px-3 text-sm text-muted hover:text-ink">Delete this scan</button>
           )}
         </div>
-        <p className="mt-4 text-xs text-muted">{DISCLAIMER}</p>
+        <p className="mx-auto mt-4 max-w-4xl text-xs text-muted">{DISCLAIMER}</p>
       </div>
     </Layout>
   );

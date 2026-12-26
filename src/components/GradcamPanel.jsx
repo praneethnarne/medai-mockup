@@ -17,12 +17,12 @@ function heatmapGradient({ x, y, spread }) {
   ].join(" ");
 }
 
-export default function GradcamPanel({ imageUrl, photoUrl, focus, cropUrl, heatUrl, step }) {
+export default function GradcamPanel({ imageUrl, photoUrl, focus, cropUrl, heatUrl, step, flatOnly = false }) {
   const real = Boolean(heatUrl);
   const base = real ? cropUrl : imageUrl;
   const [opacity, setOpacity] = useState(0.65);
   const sliderId = useId();
-  const [flat, setFlat] = useState(false);
+  const [flat, setFlat] = useState(flatOnly);
 
   return (
     <Section
@@ -30,7 +30,7 @@ export default function GradcamPanel({ imageUrl, photoUrl, focus, cropUrl, heatU
       title="Why it gave this answer"
       why="Red shows what the model looked at. Red on the spot means it looked at the right thing."
     >
-      {real && (
+      {real && !flatOnly && (
         <div className="mb-4 inline-flex rounded-lg border border-line p-0.5 text-sm" role="group" aria-label="View">
           {[["3D", false], ["Side by side", true]].map(([name, v]) => (
             <button key={name} type="button" aria-pressed={flat === v} onClick={() => setFlat(v)} className={`min-h-11 rounded-md px-4 font-medium ${flat === v ? "bg-accent-wash text-accent-dark" : "text-muted hover:text-ink"}`}>

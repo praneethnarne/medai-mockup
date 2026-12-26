@@ -111,7 +111,7 @@ export default function Detect() {
     try {
       const [result] = await Promise.all([
         runPrediction(file, { source, forceLowConfidence: forceLow, onProgress: setProgress }),
-        new Promise((r) => setTimeout(r, 700)), // long enough to read what is happening
+        new Promise((r) => setTimeout(r, 1800)), // long enough to read what is happening
       ]);
       Object.assign(result, { region, point: spot?.region ? (spot.point ?? null) : point, symptoms, spotId: spot?.id ?? null });
       if (!result.photoUrl && !result.cropUrl) result.photoUrl = await toDataUrl(file);

@@ -10,7 +10,7 @@ const KEYS = { ArrowLeft: [-0.15, 0], ArrowRight: [0.15, 0], ArrowUp: [0, -0.12]
  * whole, if given, is the uncropped photo: sharper, and cut to the same square here.
  * Falls back to the flat picture where 3D is not available.
  */
-export default function Relief({ photo, heat, alt, whole }) {
+export default function Relief({ photo, heat, alt, whole, className = "aspect-[5/4]" }) {
   const boxRef = useRef(null);
   const canvasRef = useRef(null);
   const scene = useRef(null);
@@ -49,7 +49,7 @@ export default function Relief({ photo, heat, alt, whole }) {
     <div>
       <div
         ref={boxRef}
-        className="relative aspect-[5/4] w-full touch-pan-y select-none rounded-xl"
+        className={`relative w-full touch-pan-y select-none rounded-xl ${className}`}
         role="group"
         tabIndex={state === "ready" ? 0 : -1}
         aria-label={state === "ready" ? `${alt} Shown in 3D; arrow keys turn it.` : alt}
