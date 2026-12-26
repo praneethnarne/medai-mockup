@@ -52,6 +52,7 @@ export default function About() {
             Below a score of {pct(p.threshold)} it gives no answer and sends you to a doctor. To say harmless it needs {pct(bar.bar)}, because a wrong harmless is the
             worst mistake it can make. In the test it answered {pct(p.answered)} of photos.
             Counting those referrals, {pct(p.malignantCaughtOrReferred)} of cancers were either flagged or sent to a doctor.
+            The dots above show its best guess for every photo, before these limits.
           </p>
           <p className="mt-3 max-w-2xl text-muted">
             The stricter rule has a price. On {bar.validation.nPhotos} photos kept for choosing it, cancers called harmless fell from {bar.validation.before.cancers} to{" "}
