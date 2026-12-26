@@ -27,6 +27,8 @@ python backend/src/eval/similar_cases.py \
   --onnx ../medai-mockup/public/models/pad_ft_effb0_phoneaug.onnx --site ../medai-mockup
 ```
 
+Tested in Chrome and in Safari's engine on a Mac (`tools/safari/drive.swift`). Not on a real phone, and not in Firefox.
+
 ## What it does
 
 - **Answers, or says it can't.** No answer when the score is too low, the photo is unlike anything

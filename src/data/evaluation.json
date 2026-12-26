@@ -182,6 +182,25 @@
       "skin_gate": null
     }
   ],
+  "safariCheck": {
+    "what": "Safari's engine (WebKit on macOS 26.7) vs Python, 453 photos, run with tools/safari/drive.swift",
+    "date": "2026-12-26",
+    "photos": 453,
+    "sameTopType": 445,
+    "sameVerdict": 442,
+    "maxProbDiff": 0.1455,
+    "why": "Safari decodes JPEG colour slightly differently (about 1 level in 255). PNG photos match.",
+    "phoneTest": {
+      "n": 333,
+      "accuracy": 0.8168,
+      "pythonAccuracy": 0.8228,
+      "cancers": 163,
+      "cancersFlagged": 147,
+      "pythonCancersFlagged": 148,
+      "cancersCalledHarmless": 6,
+      "pythonCancersCalledHarmless": 6
+    }
+  },
   "browserCheck": {
     "what": "Browser vs Python, written by tools/parity/run.js",
     "date": "2026-12-26",

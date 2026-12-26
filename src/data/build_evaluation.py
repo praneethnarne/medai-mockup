@@ -36,6 +36,7 @@ out = {
                   "texturesRejected": g["test"]["held_out_textures_rejected"], "nTextures": g["n"]["textures_test"],
                   "wronglyDoubted": {k: 1 - v["share_accepted"] for k, v in tone.items()}},
     "browser": b["runs"],
+    "safariCheck": json.loads((pathlib.Path(__file__).parents[2] / "tools/parity/safari.json").read_text()),
     "browserCheck": json.loads((pathlib.Path(__file__).parents[2] / "tools/parity/result.json").read_text()),
 }
 dest = pathlib.Path(__file__).with_name("evaluation.json")

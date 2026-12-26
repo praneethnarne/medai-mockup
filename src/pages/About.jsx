@@ -124,7 +124,7 @@ export default function About() {
               ["Cancer recall", `${pct(p.malignantRecall)} (95% interval ${range(p.malignantRecallCi)})`],
               ["Cancer precision", pct(p.malignantPrecision)],
               [`5-fold check, ${e.crossValidation.n.toLocaleString()} photos`, `Accuracy ${pct(mean(e.crossValidation.accuracy))}, cancer recall ${pct(mean(e.crossValidation.malignantRecall))}`],
-              ["In your browser", `${e.browser[0].mb.toFixed(1)} MB download, same lesion type as the original on ${e.browserCheck.sameTopType} of ${e.browserCheck.photos} photos`],
+              ["In your browser", `${e.browser[0].mb.toFixed(1)} MB download, same lesion type as the original on ${e.browserCheck.sameTopType} of ${e.browserCheck.photos} photos in Chrome and ${e.safariCheck.sameTopType} in Safari, which reads JPEG colours slightly differently. Safari caught ${e.safariCheck.phoneTest.cancersFlagged} of ${e.safariCheck.phoneTest.cancers} test cancers, Chrome ${e.safariCheck.phoneTest.pythonCancersFlagged}`],
               ["Heatmap", "Grad-CAM on the last convolutional layer"],
             ].map(([k, v]) => <div key={k}><dt className="text-muted">{k}</dt><dd className="mt-0.5">{v}</dd></div>)}
           </dl>
