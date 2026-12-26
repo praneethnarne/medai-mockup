@@ -6,24 +6,25 @@ import { GROUP, useCases } from "../components/KnownCases.jsx";
 import Layout from "../components/Layout.jsx";
 import TriageBadge from "../components/TriageBadge.jsx";
 import { CONDITIONS } from "../data/conditions.js";
-import { comparable, compare, cutOut, onMap } from "../lib/cases.js";
+import { comparable, compare, cutOut, gotWrong, onMap, saidOf } from "../lib/cases.js";
 import { useStore } from "../lib/store.js";
 import { RISK_OF_TYPE, answerRisk, spotCare, statusOf, titleOf } from "../lib/triage.js";
 
 const groupOf = (c) => RISK_OF_TYPE[c.type];
-const wrong = (c) => c.said !== groupOf(c);
 const FILTERS = [
   ["all", "All", () => true],
   ["malignant", "Cancer", (c) => groupOf(c) === "malignant"],
   ["indeterminate", "Pre-cancer", (c) => groupOf(c) === "indeterminate"],
   ["benign", "Harmless", (c) => groupOf(c) === "benign"],
-  ["wrong", "It got these wrong", wrong],
+  ["wrong", "It got these wrong", gotWrong],
 ];
 const chip = (on) => `flex min-h-11 items-center gap-2 rounded-full border px-4 text-sm font-medium ${on ? "border-accent/50 bg-accent-wash text-accent-dark" : "border-line text-muted hover:text-ink"}`;
 
 function Case({ i, data, onStep }) {
   const c = data.cases[i];
   const g = GROUP[groupOf(c)];
+  const said = saidOf(c, data);
+  const wrong = gotWrong(c, data);
   return (
     <div>
       <div className="flex gap-4 lg:block">
@@ -33,8 +34,11 @@ function Case({ i, data, onStep }) {
           <p className="mt-1 flex items-center gap-2 text-sm text-muted"><span aria-hidden="true" className={`size-2.5 rounded-full ${g.dot}`} />{g.label}</p>
           <p className="mt-2 text-sm text-muted">{c.biopsy ? "Confirmed by biopsy." : "Diagnosed by doctors, no biopsy."}</p>
           <p className="mt-2 text-sm">
-            The model said <span className={wrong(c) ? "font-semibold text-prompt" : "font-semibold"}>{GROUP[c.said].label.toLowerCase()}, {Math.round(c.score * 100)}%</span>.
-            {wrong(c) && " That was wrong."}
+            {said ? (
+              <>The model said <span className={wrong ? "font-semibold text-prompt" : "font-semibold"}>{GROUP[said].label.toLowerCase()}, {Math.round(c.score * 100)}%</span>.{wrong && " That was wrong."}</>
+            ) : (
+              <>The model <span className="font-semibold">wasn't sure enough to say</span>. Its best guess was {GROUP[c.said].label.toLowerCase()}, {Math.round(c.score * 100)}%.</>
+            )}
           </p>
         </div>
       </div>
@@ -62,13 +66,13 @@ export default function Cases() {
     if (!comparable(scan, data) || statusOf(scan) !== "answer") return null;
     const { ids, show, most } = compare(scan, data, answerRisk(scan), care);
     return show ? { at: onMap(scan.place.at, data), photo: scan.photoUrl ?? scan.cropUrl, near: ids, most } : null;
-  }, [scan, data, care]);
-  const filter = choice ?? (you ? "near" : "all");
+  }, [scan?.id, data, care]); // by id: a save in another tab reloads every scan, and the map shouldn't restart for that
+  const filter = choice === "near" && !you ? "all" : (choice ?? (you ? "near" : "all"));
   const shown = useMemo(() => {
     if (!data) return [];
     if (filter === "near") return you.near;
     const test = FILTERS.find(([id]) => id === filter)[2];
-    return data.cases.flatMap((c, i) => (test(c) ? [i] : []));
+    return data.cases.flatMap((c, i) => (test(c, data) ? [i] : []));
   }, [data, filter, you]);
   const looks = useMemo(() => {
     const on = new Set(shown);
@@ -130,7 +134,7 @@ export default function Cases() {
           </ul>
         ) : (
           // The key gives a fresh canvas if your photo arrives after the map: a released one can't be reused.
-          <CasesMap key={you ? scan.id : "all"} data={data} looks={looks} you={you} onPick={setPicked} onFlat={onFlat} className="h-[min(26rem,65vh)] rounded-2xl border border-line sm:h-[min(38rem,70vh)]" />
+          <CasesMap key={you ? `${scan.id} ${care}` : "all"} data={data} looks={looks} you={you} onPick={setPicked} onFlat={onFlat} className="h-[min(26rem,65vh)] rounded-2xl border border-line sm:h-[min(38rem,70vh)]" />
         )}
         <aside className="rounded-2xl border border-line bg-surface p-5" aria-live="polite">
           {picked != null && data ? (

@@ -28,7 +28,8 @@ export default function KnownCases({ result, level }) {
   const data = useCases();
   if (!comparable(result, data)) return null;
   const risk = answerRisk(result);
-  const { ids, same, most, right, show } = compare(result, data, risk, level);
+  const { ids, same, most, right, show, silent } = compare(result, data, risk, level);
+  if (silent) return null;
   const count = `${same === data.k ? `All ${same}` : `${same || "None"} of the ${data.k}`} closest ${same === 1 ? `is ${GROUP[risk].one}` : `are ${GROUP[risk].many}`}`;
 
   return (
@@ -50,11 +51,11 @@ export default function KnownCases({ result, level }) {
       )}
       <p className={`text-sm ${show ? "mt-4" : ""} ${most ? "text-muted" : "rounded-xl border border-prompt/30 bg-prompt-wash px-4 py-3"}`}>
         {most ? (
-          <>{count}, like the answer. In a test on {data.nTest} other photos, answers like that were right {pct(right)} of the time.</>
+          <>{count}, like the answer. On {data.nTest} other photos it answered, it was right {pct(right)} of the time when most cases agreed.</>
         ) : (
           <>
             <span className="font-semibold text-prompt">{count}, so this answer is less certain.</span>{" "}
-            In a test on {data.nTest} other photos, answers like that were right only {pct(right)} of the time.{" "}
+            On {data.nTest} other photos it answered, it was right only {pct(right)} of the time when most disagreed.{" "}
             {level === "routine" ? "Show it to a doctor rather than relying on it." : "The advice above still stands."}
           </>
         )}

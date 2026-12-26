@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { comparable, compare, nearest, onMap, trackRecord } from "../src/lib/cases.js";
+import { comparable, compare, gotWrong, nearest, onMap, saidOf, trackRecord } from "../src/lib/cases.js";
 import { CONDITIONS } from "../src/data/conditions.js";
 import data from "../src/data/cases.json" with { type: "json" };
 import phone from "../public/models/pad_ft_effb0_phoneaug.json" with { type: "json" };
@@ -36,6 +36,21 @@ test("harmless look-alikes are never shown under a warning", () => {
   assert.equal(compare(at(1, 0), small, "benign", "routine").show, true);
   assert.equal(compare(at(0, 1), small, "malignant", "prompt").show, true);
   assert.equal(compare(at(0, 1), small, "benign", "routine").show, true); // cancers under "harmless" are
+});
+
+test("a warning is never followed by a sentence that agrees with a harmless answer", () => {
+  assert.equal(compare(at(1, 0), small, "benign", "prompt").silent, true);
+  assert.equal(compare(at(1, 0), small, "benign", "routine").silent, false);
+  assert.equal(compare(at(1, 0), small, "malignant", "urgent").silent, false); // doubt is still said
+});
+
+test("a known case below the threshold counts as no answer, not a wrong one", () => {
+  const rule = { threshold: 0.6 };
+  assert.equal(saidOf({ said: "benign", score: 0.59 }, rule), null);
+  assert.equal(gotWrong({ type: "mel", said: "benign", score: 0.59 }, rule), false);
+  assert.equal(gotWrong({ type: "mel", said: "benign", score: 0.6 }, rule), true);
+  assert.equal(gotWrong({ type: "nv", said: "benign", score: 0.9 }, rule), false);
+  assert.equal(data.threshold, phone.threshold);
 });
 
 test("how often it was right, by whether most cases agreed", () => {

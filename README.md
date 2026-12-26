@@ -35,7 +35,7 @@ python backend/src/eval/similar_cases.py \
 - **Shows why, in 3D.** The photo rises where the model looked (Grad-CAM for the actual prediction).
 - **Compares it with real cases.** The five closest of 243 photos with a known diagnosis, and a 3D map
   of them all at `/cases`. They explain the answer or add doubt to it, and never change the advice.
-  When most of the five disagree, answers were right only about half the time, and the page says so.
+  When most of the five disagree, answers were right far less often, and the page says so.
 - **Opens the model up.** `/inside` follows a photo through the network in 3D, with its real signals
   at five stages. After a new model file, run `../medai/.venv/bin/python tools/inside.py ../medai`.
 - **Says what to do.** When the likeliest type, the risk group and the reported symptoms disagree,

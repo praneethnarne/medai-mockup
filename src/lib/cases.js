@@ -27,7 +27,7 @@ export function onMap(at, { dims }) {
 export const comparable = (result, data) =>
   Boolean(data && result?.place?.model === data.model && Array.isArray(result.place.at) && result.place.at.length === data.dims + 3 && result.place.at.every(Number.isFinite));
 
-/** In the test, how often the answer was right when most of the closest cases agreed, or didn't. */
+/** Of the test photos it gave an answer for, how often that was right when most of the closest cases agreed, or didn't. */
 export function trackRecord({ byAgreement, k }, most) {
   const rows = byAgreement.filter((r) => r.agree > k / 2 === most);
   const sum = (key) => rows.reduce((a, r) => a + r[key], 0);
@@ -38,18 +38,27 @@ export function trackRecord({ byAgreement, k }, most) {
  * What to say about the closest cases. They never change the advice: they explain the answer,
  * or add doubt to it.
  * show is false when there is already a warning and most of these cases were harmless, because
- * a row of harmless spots under "see a doctor" would read as reassurance.
+ * a row of harmless spots under "see a doctor" would read as reassurance. silent: for the same
+ * reason, nothing at all is said when those cases also agree with a harmless answer.
  */
 export function compare(result, data, risk, level) {
   const ids = nearest(result.place.at, data);
   const same = ids.filter((i) => RISK_OF_TYPE[data.cases[i].type] === risk).length;
   const harmless = ids.filter((i) => RISK_OF_TYPE[data.cases[i].type] === "benign").length;
   const most = same > data.k / 2;
-  return { ids, same, most, right: trackRecord(data, most), show: level === "routine" || harmless <= data.k / 2 };
+  const show = level === "routine" || harmless <= data.k / 2;
+  return { ids, same, most, right: trackRecord(data, most), show, silent: !show && most };
 }
 
+/** What the model said about a known case: its risk group, or null where it would give no answer. */
+export const saidOf = (c, { threshold }) => (c.score >= threshold ? c.said : null);
+export const gotWrong = (c, data) => saidOf(c, data) !== null && c.said !== RISK_OF_TYPE[c.type];
+
 let loading;
-export const loadCases = () => (loading ??= import("../data/cases.json").then((m) => m.default));
+export const loadCases = () => (loading ??= import("../data/cases.json").then((m) => m.default, (e) => {
+  loading = undefined; // try again next time
+  throw e;
+}));
 
 /** CSS for one small photo cut from the sheet, at any size. */
 export function cutOut(i, { columns, cases }, sheet) {
