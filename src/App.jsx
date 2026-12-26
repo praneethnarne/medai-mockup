@@ -10,21 +10,24 @@ import Cases from "./pages/Cases.jsx";
 import Inside from "./pages/Inside.jsx";
 import About from "./pages/About.jsx";
 import NotFound from "./pages/NotFound.jsx";
+import PageChange from "./components/PageChange.jsx";
 
 export default function App() {
   return (
-    <Routes>
-      <Route path="/" element={<Landing />} />
-      <Route path="/signin" element={<SignIn />} />
-      <Route path="/signup" element={<SignUp />} />
-      <Route path="/dashboard" element={<Dashboard />} />
-      <Route path="/detect" element={<Detect />} />
-      <Route path="/result/:id" element={<Result />} />
-      <Route path="/spot/:id" element={<Spot />} />
-      <Route path="/cases" element={<Cases />} />
-      <Route path="/inside" element={<Inside />} />
-      <Route path="/about" element={<About />} />
-      <Route path="*" element={<NotFound />} />
-    </Routes>
+    <PageChange>
+      <Routes>
+        <Route path="/" element={<Landing />} />
+        <Route path="/signin" element={<SignIn />} />
+        <Route path="/signup" element={<SignUp />} />
+        <Route path="/dashboard" element={<Dashboard />} />
+        <Route path="/detect" element={<Detect />} />
+        <Route path="/result/:id" element={<Result />} />
+        <Route path="/spot/:id" element={<Spot />} />
+        <Route path="/cases" element={<Cases />} />
+        <Route path="/inside" element={<Inside />} />
+        <Route path="/about" element={<About />} />
+        <Route path="*" element={<NotFound />} />
+      </Routes>
+    </PageChange>
   );
 }

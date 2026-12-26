@@ -44,6 +44,11 @@ body {
   outline-offset: 2px;
 }
 
+/* Focused by the page itself when it opens, not by the visitor. */
+main:focus {
+  outline: none;
+}
+
 h1, h2, h3 { letter-spacing: -0.02em; }
 a, button, summary { transition: background-color .15s, color .15s, box-shadow .15s, transform .15s; }
 .card-hover:hover { box-shadow: 0 6px 24px -12px rgb(20 24 31 / 0.25); transform: translateY(-1px); }
