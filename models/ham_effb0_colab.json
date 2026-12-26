@@ -1,0 +1,42 @@
+{
+  "run": "ham_effb0_colab",
+  "version": "f754f5df97b1",
+  "arch": "efficientnet_b0",
+  "imageSize": 224,
+  "resize": 255,
+  "mean": [
+    0.485,
+    0.456,
+    0.406
+  ],
+  "std": [
+    0.229,
+    0.224,
+    0.225
+  ],
+  "classes": [
+    "nv",
+    "bkl",
+    "akiec",
+    "bcc",
+    "scc",
+    "mel",
+    "vasc",
+    "df"
+  ],
+  "triage": [
+    "benign",
+    "benign",
+    "indeterminate",
+    "malignant",
+    "malignant",
+    "malignant",
+    "benign",
+    "benign"
+  ],
+  "threshold": 0.79,
+  "calibrated": true,
+  "oodThreshold": 3496.7680224520514,
+  "skinGate": false,
+  "phoneCheck": true
+}
