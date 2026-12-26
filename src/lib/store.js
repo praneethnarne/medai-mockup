@@ -199,8 +199,15 @@ export async function placeSpot(id, region, point) {
   for (const s of state.scans.filter((x) => x.spotId === id)) await updateScan(s.id, { region, point });
 }
 
+// The newest photo as it was picked, in case it has to be checked again: the copy kept with a scan is
+// smaller, which can change a close answer. Only in this tab's memory, and gone when its scan is.
+let original = null;
+export const keepOriginal = (id, file) => (original = { id, file });
+export const originalOf = (id) => (original?.id === id ? original.file : null);
+
 export async function deleteScan(id) {
   await ready;
+  if (originalOf(id)) original = null;
   emit({ scans: state.scans.filter((s) => s.id !== id) });
   if (!state.keep) return writeSession();
   await tx("readwrite", (t) => t.objectStore("scans").delete(id));
@@ -265,6 +272,7 @@ export async function setKeep(keep) {
 
 export async function deleteEverything() {
   await ready;
+  original = null;
   clearServerCopies();
   emit({ ...EMPTY, saveFailed: false });
   sessionStorage.removeItem(SESSION);

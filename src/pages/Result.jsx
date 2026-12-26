@@ -13,7 +13,7 @@ import BODY_EVAL from "../data/bodySiteEval.json";
 import { CONDITIONS, DISCLAIMER, TRIAGE } from "../data/conditions.js";
 import { EMERGENCY, GROUPS } from "../data/groups.js";
 import { predictOnDevice } from "../lib/onDevice.js";
-import { NO_ROOM, deleteScan, trackSpot, updateScan, useStore } from "../lib/store.js";
+import { NO_ROOM, deleteScan, originalOf, trackSpot, updateScan, useStore } from "../lib/store.js";
 import { UNNAMED } from "../lib/places.js";
 import { careLevel, doubted, isGroupAnswer, riskOverridesType, spotCare, statusOf, titleOf, topRisk, warningSigns } from "../lib/triage.js";
 
@@ -179,13 +179,19 @@ function WrongSetting({ result }) {
   async function recheck() {
     setState("busy");
     try {
-      const photo = await (await fetch(result.photoUrl)).blob();
-      const next = await predictOnDevice(new File([photo], "photo.jpg", { type: photo.type }), { source });
-      await updateScan(result.id, { ...next, id: result.id, photoUrl: result.photoUrl, source, shownAnyway: false });
+      const photo = originalOf(result.id) ?? (await (await fetch(result.photoUrl)).blob());
+      const next = await predictOnDevice(photo, { source });
+      await updateScan(result.id, { ...next, id: result.id, photoUrl: result.photoUrl, source, shownAnyway: false, rechecked: true });
     } catch {
       setState("failed");
     }
   }
+  if (result.rechecked)
+    return (
+      <p className="rounded-xl border border-prompt/30 bg-prompt-wash px-4 py-3 text-sm">
+        <span className="font-semibold text-prompt">Neither setting fits this photo.</span> The app checked it both ways and it looked wrong each time, so don't rely on this result.
+      </p>
+    );
   return (
     <div className="rounded-xl border border-prompt/30 bg-prompt-wash px-4 py-3 text-sm">
       <p><span className="font-semibold text-prompt">{looks}</span> It was checked as {was}, and that can make a cancer look harmless.</p>

@@ -10,7 +10,7 @@ import SymptomPicker from "../components/SymptomPicker.jsx";
 import { getOfferedServer, runPrediction, setServerUrl } from "../lib/predict.js";
 import { preloadModel } from "../lib/onDevice.js";
 import useEngine from "../lib/useLive.js";
-import { placeSpot, saveScan, useStore } from "../lib/store.js";
+import { keepOriginal, placeSpot, saveScan, useStore } from "../lib/store.js";
 
 // Phone photos from the PAD-UFES-20 test split (ISIC_2173198, ISIC_6388655, ISIC_1174207), CC BY,
 // Federal University of Espírito Santo. The model never trained on them.
@@ -116,6 +116,7 @@ export default function Detect() {
       Object.assign(result, { region, point: spot?.region ? (spot.point ?? null) : point, symptoms, spotId: spot?.id ?? null });
       if (!result.photoUrl && !result.cropUrl) result.photoUrl = await toDataUrl(file);
       await saveScan(result);
+      keepOriginal(result.id, file);
       if (spot && !spot.region && region) await placeSpot(spot.id, region, point ?? null);
       if (here.current) navigate(`/result/${result.id}`); // otherwise it waits in Your scans
     } catch (e) {
