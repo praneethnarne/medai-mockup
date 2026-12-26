@@ -183,22 +183,85 @@
     }
   ],
   "safariCheck": {
-    "what": "Safari's engine (WebKit on macOS 26.7) vs Python, 453 photos, run with tools/safari/drive.swift",
+    "what": "Safari's engine vs Python, written by tools/safari/report.py",
     "date": "2026-12-26",
     "photos": 453,
     "sameTopType": 445,
     "sameVerdict": 442,
     "maxProbDiff": 0.1455,
-    "why": "Safari decodes JPEG colour slightly differently (about 1 level in 255). PNG photos match.",
+    "report": {
+      "phone test photo": {
+        "photos": 333,
+        "sameTopType": 328,
+        "sameVerdict": 326,
+        "sameFiveClosest": 268,
+        "closestShared": 0.9598,
+        "medianProbDiff": 0.00859,
+        "maxProbDiff": 0.1455,
+        "medianMs": 121
+      },
+      "dermatoscope test photo": {
+        "photos": 100,
+        "sameTopType": 98,
+        "sameVerdict": 96,
+        "medianProbDiff": 0.01213,
+        "maxProbDiff": 0.08665,
+        "medianMs": 321
+      },
+      "sideways": {
+        "photos": 5,
+        "sameTopType": 5,
+        "sameVerdict": 5,
+        "sameFiveClosest": 3,
+        "closestShared": 0.92,
+        "medianProbDiff": 0.01076,
+        "maxProbDiff": 0.01169,
+        "medianMs": 458
+      },
+      "12mp": {
+        "photos": 5,
+        "sameTopType": 5,
+        "sameVerdict": 5,
+        "sameFiveClosest": 5,
+        "closestShared": 1,
+        "medianProbDiff": 0.00502,
+        "maxProbDiff": 0.00841,
+        "medianMs": 2886
+      },
+      "png": {
+        "photos": 5,
+        "sameTopType": 5,
+        "sameVerdict": 5,
+        "sameFiveClosest": 5,
+        "closestShared": 1,
+        "medianProbDiff": 0.00113,
+        "maxProbDiff": 0.00168,
+        "medianMs": 488
+      },
+      "wide": {
+        "photos": 5,
+        "sameTopType": 4,
+        "sameVerdict": 5,
+        "sameFiveClosest": 4,
+        "closestShared": 0.96,
+        "medianProbDiff": 0.01098,
+        "maxProbDiff": 0.01277,
+        "medianMs": 343
+      }
+    },
     "phoneTest": {
       "n": 333,
-      "accuracy": 0.8168,
-      "pythonAccuracy": 0.8228,
       "cancers": 163,
-      "cancersFlagged": 147,
-      "pythonCancersFlagged": 148,
-      "cancersCalledHarmless": 6,
-      "pythonCancersCalledHarmless": 6
+      "safari": {
+        "right": 272,
+        "cancersFlagged": 147,
+        "cancersCalledHarmless": 6
+      },
+      "python": {
+        "right": 274,
+        "cancersFlagged": 148,
+        "cancersCalledHarmless": 6
+      }
     }
   },
   "browserCheck": {
