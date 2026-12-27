@@ -1,0 +1,196 @@
+{
+ "n": {
+  "fit": 829,
+  "measured": 308
+ },
+ "flagged": {
+  "near": {
+   "x1": 0.052,
+   "x0.85": 0.062,
+   "x0.55": 0.227,
+   "x0.4": 0.429,
+   "skin1.5": 0.0,
+   "skin2": 0.0,
+   "skin3": 0.0,
+   "mirror2": 0.016,
+   "flat2": 0.0,
+   "flat3": 0.0,
+   "own2": 0.006,
+   "own3": 0.006,
+   "edge2": 0.003
+  },
+  "far": {
+   "x1": 0.052,
+   "x0.85": 0.042,
+   "x0.55": 0.045,
+   "x0.4": 0.026,
+   "skin1.5": 0.779,
+   "skin2": 0.919,
+   "skin3": 0.974,
+   "mirror2": 0.367,
+   "flat2": 0.925,
+   "flat3": 0.929,
+   "own2": 0.63,
+   "own3": 0.782,
+   "edge2": 0.896
+  }
+ },
+ "told_harmless": {
+  "x1": {
+   "one look": {
+    "cancers": "3 of 136",
+    "precancers": "0 of 99",
+    "harmless": "53 of 73"
+   },
+   "with the middle": {
+    "cancers": "0 of 136",
+    "precancers": "0 of 99",
+    "harmless": "44 of 73"
+   }
+  },
+  "x0.85": {
+   "one look": {
+    "cancers": "3 of 136",
+    "precancers": "0 of 99",
+    "harmless": "55 of 73"
+   },
+   "with the middle": {
+    "cancers": "1 of 136",
+    "precancers": "0 of 99",
+    "harmless": "41 of 73"
+   }
+  },
+  "x0.55": {
+   "one look": {
+    "cancers": "1 of 136",
+    "precancers": "3 of 99",
+    "harmless": "42 of 73"
+   },
+   "with the middle": {
+    "cancers": "1 of 136",
+    "precancers": "3 of 99",
+    "harmless": "34 of 73"
+   }
+  },
+  "x0.4": {
+   "one look": {
+    "cancers": "1 of 136",
+    "precancers": "4 of 99",
+    "harmless": "27 of 73"
+   },
+   "with the middle": {
+    "cancers": "1 of 136",
+    "precancers": "3 of 99",
+    "harmless": "19 of 73"
+   }
+  },
+  "skin1.5": {
+   "one look": {
+    "cancers": "12 of 136",
+    "precancers": "10 of 99",
+    "harmless": "60 of 73"
+   },
+   "with the middle": {
+    "cancers": "6 of 136",
+    "precancers": "0 of 99",
+    "harmless": "55 of 73"
+   }
+  },
+  "skin2": {
+   "one look": {
+    "cancers": "22 of 136",
+    "precancers": "33 of 99",
+    "harmless": "56 of 73"
+   },
+   "with the middle": {
+    "cancers": "6 of 136",
+    "precancers": "2 of 99",
+    "harmless": "54 of 73"
+   }
+  },
+  "skin3": {
+   "one look": {
+    "cancers": "39 of 136",
+    "precancers": "55 of 99",
+    "harmless": "64 of 73"
+   },
+   "with the middle": {
+    "cancers": "17 of 136",
+    "precancers": "30 of 99",
+    "harmless": "58 of 73"
+   }
+  },
+  "mirror2": {
+   "one look": {
+    "cancers": "4 of 136",
+    "precancers": "1 of 99",
+    "harmless": "41 of 73"
+   },
+   "with the middle": {
+    "cancers": "3 of 136",
+    "precancers": "0 of 99",
+    "harmless": "39 of 73"
+   }
+  },
+  "flat2": {
+   "one look": {
+    "cancers": "14 of 136",
+    "precancers": "11 of 99",
+    "harmless": "56 of 73"
+   },
+   "with the middle": {
+    "cancers": "8 of 136",
+    "precancers": "1 of 99",
+    "harmless": "52 of 73"
+   }
+  },
+  "flat3": {
+   "one look": {
+    "cancers": "50 of 136",
+    "precancers": "59 of 99",
+    "harmless": "62 of 73"
+   },
+   "with the middle": {
+    "cancers": "16 of 136",
+    "precancers": "6 of 99",
+    "harmless": "56 of 73"
+   }
+  },
+  "own2": {
+   "one look": {
+    "cancers": "5 of 136",
+    "precancers": "3 of 99",
+    "harmless": "45 of 73"
+   },
+   "with the middle": {
+    "cancers": "4 of 136",
+    "precancers": "0 of 99",
+    "harmless": "41 of 73"
+   }
+  },
+  "own3": {
+   "one look": {
+    "cancers": "4 of 136",
+    "precancers": "13 of 99",
+    "harmless": "41 of 73"
+   },
+   "with the middle": {
+    "cancers": "4 of 136",
+    "precancers": "2 of 99",
+    "harmless": "39 of 73"
+   }
+  },
+  "edge2": {
+   "one look": {
+    "cancers": "31 of 136",
+    "precancers": "43 of 99",
+    "harmless": "64 of 73"
+   },
+   "with the middle": {
+    "cancers": "11 of 136",
+    "precancers": "0 of 99",
+    "harmless": "57 of 73"
+   }
+  }
+ }
+}

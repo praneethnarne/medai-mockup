@@ -10,13 +10,28 @@ const HINTS = {
   dark: "Too dark. Find more light.",
   bright: "Too bright. Move out of direct light.",
   blurry: "Blurry. Hold still, or move back a little.",
+  far: "Too far away. Move closer, until the spot fills the circle.",
+  near: "Too close. Move back, so that skin shows all round the spot.",
+  skin: "Point the camera at the skin, with the spot in the circle.",
 };
 
-/** What to tell someone aiming the camera, from one frame (RGBA bytes). ok: nothing to fix. */
-export function frameHint(rgba, width, height) {
+/** No model to look at frames: only light and focus count. */
+export const NO_VIEW = { distance: null, skin: true, none: true };
+
+/**
+ * What to tell someone aiming the camera, from one frame (RGBA bytes). seen: what the model made of a
+ * recent frame, null while it hasn't answered, NO_VIEW if it won't. light: "off" when this phone's lamp could be switched on.
+ * ok: the photo may be taken. The skin check only advises: it doubts dark skin more often than light.
+ */
+export function frameHint(rgba, width, height, { seen = NO_VIEW, light = null } = {}) {
   const { issues } = photoQuality(rgba, width, height);
   const first = ["dark", "bright", "blurry"].find((k) => issues.includes(k)); // light first: it causes blur
-  return first ? { ok: false, text: HINTS[first] } : { ok: true, text: "Light and focus look fine. Fit the spot inside the circle." };
+  if (first === "dark" && light === "off") return { ok: false, text: "Too dark. Turn the light on." };
+  if (first) return { ok: false, text: HINTS[first] };
+  if (!seen) return { ok: false, text: "Checking the distance. Keep the spot in the circle." };
+  if (seen.distance) return { ok: false, text: HINTS[seen.distance] };
+  if (!seen.skin) return { ok: true, text: HINTS.skin };
+  return { ok: true, text: seen.none ? "Light and focus look fine. Fit the spot inside the circle." : "Good. Hold still and take the photo." };
 }
 
 /** The centred square of a width x height picture. */

@@ -17,7 +17,7 @@ import { EMERGENCY, GROUPS } from "../data/groups.js";
 import { predictOnDevice } from "../lib/onDevice.js";
 import { NO_ROOM, deleteScan, originalOf, trackSpot, updateScan, useStore } from "../lib/store.js";
 import { UNNAMED } from "../lib/places.js";
-import { barFor, careLevel, doubted, isGroupAnswer, riskOverridesType, spotCare, statusOf, titleOf, topRisk, versionOf, warningSigns } from "../lib/triage.js";
+import { barFor, careLevel, doubted, isGroupAnswer, middleDisagrees, riskOverridesType, spotCare, statusOf, titleOf, topRisk, versionOf, warningSigns } from "../lib/triage.js";
 
 const lower = (s) => s[0].toLowerCase() + s.slice(1);
 const whole = (v) => `${Math.round(v * 100)}%`;
@@ -93,6 +93,12 @@ function headline(result) {
       over: "No answer",
       title: "I don't recognise this photo",
       text: "It doesn't look like the skin spots the model learned from. Retake it in good light, with skin showing all round the spot. If you're worried about it, show it to a doctor.",
+    };
+  if (status === "unsure" && middleDisagrees(result))
+    return {
+      over: "No answer",
+      title: "Not sure enough to say",
+      text: "The whole photo looks harmless, but its middle, seen closer, does not. Take another from nearer, so that the spot fills about half the picture, and show the spot to a doctor.",
     };
   if (status === "unsure")
     return {
