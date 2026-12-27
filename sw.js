@@ -1,8 +1,8 @@
 // Keeps the site on the device so it opens and works without a connection.
 // The build fills in the version and file list (vite.config.js). The models are kept separately,
 // by src/lib/engine/worker.js, so a new version of the site does not download them again.
-const CACHE = "spotscope-site-64083fc67e";
-const FILES = ["/medai-mockup/","/medai-mockup/icon.svg","/medai-mockup/assets/__vite-browser-external-Cgmn0awE-Dl_1ynm-.js","/medai-mockup/assets/body-M1ZFL-mp.bin","/medai-mockup/assets/bodyScene-DxcQzYsI.js","/medai-mockup/assets/bodyShape-BkgbwzIg.js","/medai-mockup/assets/browser-Ba67tbHG.js","/medai-mockup/assets/cases-DHu-sVHL.js","/medai-mockup/assets/cases-dN8HijsW.webp","/medai-mockup/assets/casesScene-XcGjGGRt.js","/medai-mockup/assets/gapView-4RlBIszB.js","/medai-mockup/assets/ibm-plex-mono-latin-400-normal-pQfRb10J.woff2","/medai-mockup/assets/ibm-plex-mono-latin-500-normal-D2yMuP1p.woff2","/medai-mockup/assets/index-hk_iZcFR.js","/medai-mockup/assets/index-n64-TJwd.css","/medai-mockup/assets/insideScene-BJZ-CleJ.js","/medai-mockup/assets/journeyScene-B-XoH2-2.js","/medai-mockup/assets/ort-wasm-simd-threaded-qh98TCA_.wasm","/medai-mockup/assets/plus-jakarta-sans-extra-wght-normal-BRlk4pgH.woff2","/medai-mockup/assets/plus-jakarta-sans-latin-ext-wght-normal-lDTdmkD6.woff2","/medai-mockup/assets/plus-jakarta-sans-latin-wght-normal-CR8a237g.woff2","/medai-mockup/assets/plus-jakarta-sans-vietnamese-wght-normal-BHK7hIBp.woff2","/medai-mockup/assets/reliefScene-w7T2z6oy.js","/medai-mockup/assets/scanScene-DgRvvTTb.js","/medai-mockup/assets/three.module-CgXmVnbm.js","/medai-mockup/assets/worker-CVpms11c.js","/medai-mockup/samples/arm_melanoma.jpg","/medai-mockup/samples/arm_nevus.jpg","/medai-mockup/samples/carcinoma_heat.png","/medai-mockup/samples/carcinoma_inside.webp","/medai-mockup/samples/carcinoma_photo.jpg","/medai-mockup/samples/example_carcinoma.jpg","/medai-mockup/samples/example_melanoma.jpg","/medai-mockup/samples/example_mole.jpg","/medai-mockup/samples/melanoma_heat.png","/medai-mockup/samples/melanoma_inside.webp","/medai-mockup/samples/melanoma_photo.jpg","/medai-mockup/samples/mole_heat.png","/medai-mockup/samples/mole_inside.webp","/medai-mockup/samples/mole_photo.jpg","/medai-mockup/samples/real_melanoma.jpg","/medai-mockup/samples/real_nevus.jpg","/medai-mockup/models/ham_effb0_colab.json","/medai-mockup/models/pad_ft_effb0_phoneaug.json"];
+const CACHE = "spotscope-site-7153c0b6c7";
+const FILES = ["/medai-mockup/","/medai-mockup/icon.svg","/medai-mockup/assets/__vite-browser-external-Cgmn0awE-DoaLNCf7.js","/medai-mockup/assets/body-M1ZFL-mp.bin","/medai-mockup/assets/bodyScene-DdjTWJJ7.js","/medai-mockup/assets/bodyShape-BkgbwzIg.js","/medai-mockup/assets/browser-DhCJwZ5I.js","/medai-mockup/assets/cases-DHu-sVHL.js","/medai-mockup/assets/cases-dN8HijsW.webp","/medai-mockup/assets/casesScene-XcGjGGRt.js","/medai-mockup/assets/gapView-4RlBIszB.js","/medai-mockup/assets/ibm-plex-mono-latin-400-normal-pQfRb10J.woff2","/medai-mockup/assets/ibm-plex-mono-latin-500-normal-D2yMuP1p.woff2","/medai-mockup/assets/index-BR_etSv3.js","/medai-mockup/assets/index-n64-TJwd.css","/medai-mockup/assets/insideScene-BJZ-CleJ.js","/medai-mockup/assets/journeyScene-CqS11Us3.js","/medai-mockup/assets/ort-wasm-simd-threaded-qh98TCA_.wasm","/medai-mockup/assets/plus-jakarta-sans-extra-wght-normal-BRlk4pgH.woff2","/medai-mockup/assets/plus-jakarta-sans-latin-ext-wght-normal-lDTdmkD6.woff2","/medai-mockup/assets/plus-jakarta-sans-latin-wght-normal-CR8a237g.woff2","/medai-mockup/assets/plus-jakarta-sans-vietnamese-wght-normal-BHK7hIBp.woff2","/medai-mockup/assets/reliefScene-w7T2z6oy.js","/medai-mockup/assets/scanScene-DgRvvTTb.js","/medai-mockup/assets/three.module-CgXmVnbm.js","/medai-mockup/assets/worker-D0IIKaD8.js","/medai-mockup/samples/arm_melanoma.jpg","/medai-mockup/samples/arm_nevus.jpg","/medai-mockup/samples/carcinoma_heat.png","/medai-mockup/samples/carcinoma_inside.webp","/medai-mockup/samples/carcinoma_photo.jpg","/medai-mockup/samples/example_carcinoma.jpg","/medai-mockup/samples/example_melanoma.jpg","/medai-mockup/samples/example_mole.jpg","/medai-mockup/samples/melanoma_heat.png","/medai-mockup/samples/melanoma_inside.webp","/medai-mockup/samples/melanoma_photo.jpg","/medai-mockup/samples/mole_heat.png","/medai-mockup/samples/mole_inside.webp","/medai-mockup/samples/mole_photo.jpg","/medai-mockup/samples/real_melanoma.jpg","/medai-mockup/samples/real_nevus.jpg","/medai-mockup/models/ham_effb0_colab.json","/medai-mockup/models/pad_ft_effb0_phoneaug.json"];
 const ROOT = new URL("./", self.location).pathname; // "/" or the folder the site lives in
 // Files in /assets/ have a new name whenever they change. The rest must skip the browser's own
 // cache, or an old home page could be kept with the new files and fail offline.
@@ -26,9 +26,13 @@ self.addEventListener("activate", (e) => {
 const PATIENCE = 3000;
 let silentUntil = 0;
 
+// "no-cache" asks the site whether there is a newer one. Without it the browser may reuse a page for ten
+// minutes (GitHub Pages allows that), and people would go on using a release that was just undone.
+const newest = (request) => fetch(request, { cache: "no-cache" });
+
 async function newestOrKept(request, path) {
   const kept = await caches.match(path);
-  if (!kept) return fetch(request);
+  if (!kept) return newest(request);
   if (Date.now() < silentUntil) return kept;
   let timer;
   const waited = new Promise((resolve) => {
@@ -37,7 +41,7 @@ async function newestOrKept(request, path) {
       resolve(kept);
     }, PATIENCE);
   });
-  return Promise.race([fetch(request).catch(() => kept), waited]).finally(() => clearTimeout(timer));
+  return Promise.race([newest(request).catch(() => kept), waited]).finally(() => clearTimeout(timer));
 }
 
 self.addEventListener("fetch", (e) => {
