@@ -188,7 +188,7 @@ async function camera(root) {
   try {
     const film = await films(root, folder);
     const feed = (name) => ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream", `--use-file-for-fake-video-capture=${film[name]}`];
-    const wrong = [["dark", /light/i, "it asks for light"], ["blurred", /blurry/i], ["far", /closer/i]];
+    const wrong = [["dark", /light/i, "it asks for light"], ["blurred", /blurry/i], ["far", /closer/i, "it asks to move closer"]];
     await Promise.all([
       phone(feed("good"), async (page) => {
         const good = await page.until(`return /^Good/.test(${says})`, 30_000);
@@ -199,7 +199,7 @@ async function camera(root) {
         for (const [name, hint, only] of wrong) await phone(feed(name), async (page) => {
           const told = await page.until(`const t=${says};return ${hint}.test(t)&&${only ? "" : `${button("Take photo")}?.disabled&&`}t`, 30_000);
           check(`a ${name} view: ${only ?? "it says so and waits"}`, Boolean(told), told || (await page.run(`return ${says}`)));
-          if (name !== "far") return;
+          if (name !== "blurred") return;
           const anyway = await page.until(press("Take it anyway"), 15_000);
           check("after a while the photo can be taken anyway", Boolean(anyway && (await taken(page))));
         });

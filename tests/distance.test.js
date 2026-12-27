@@ -48,13 +48,15 @@ test("the second look never lowers the advice", () => {
 const S = 224;
 const fine = Uint8ClampedArray.from({ length: S * S * 4 }, (_, i) => (i % 4 === 3 ? 255 : (((i >> 4) + Math.floor((i >> 2) / S / 4)) % 2 ? 180 : 100)));
 const dark = fine.map((v, i) => (i % 4 === 3 ? 255 : v / 4));
-test("the camera waits for light, focus and distance, but only advises about skin", () => {
+test("the camera waits for focus, but only advises where it is wrong more often on dark skin", () => {
   const say = (frame, more) => frameHint(frame, S, S, more);
   assert.match(say(dark, { light: "off" }).text, /Turn the light on/);
   assert.equal(say(dark, { light: "off" }).ok, true); // darkness alone may be dark skin, so it never locks the shutter
   assert.match(say(dark, { seen: { distance: "far", skin: true } }).text, /closer/); // and doesn't hide what does
   assert.match(say(fine, { seen: { distance: "far", skin: true } }).text, /closer/);
-  assert.equal(say(fine, { seen: { distance: "far", skin: true } }).ok, false);
+  const far = say(fine, { seen: { distance: "far", skin: true } });
+  assert.deepEqual([far.ok, far.advice], [true, true]); // wrong more often on dark skin, so it doesn't lock either
+  assert.equal(say(fine, { seen: { distance: "near", skin: true } }).ok, false);
   assert.match(say(fine, { seen: { distance: "near", skin: true } }).text, /back/);
   assert.equal(say(fine, { seen: { distance: null, skin: false } }).ok, true);
   assert.equal(say(fine, { seen: { distance: null, skin: true } }).ok, true);

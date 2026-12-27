@@ -146,7 +146,7 @@ export default function CameraGuide({ previous, onPhoto, onClose, onCameraApp, l
           <p role="alert" className="max-w-sm text-center">{problem}</p>
         ) : (
           <>
-            <p aria-live="polite" className={`min-h-6 text-center font-medium ${hint && !hint.ok ? "text-prompt" : "text-ink"}`}>
+            <p aria-live="polite" className={`min-h-6 text-center font-medium ${hint && (!hint.ok || hint.advice) ? "text-prompt" : "text-ink"}`}>
               {state === "starting" ? "Starting the camera…" : (hint?.text ?? "Put the spot inside the circle, with skin all round it.")}
             </p>
             <div className="relative aspect-square w-full max-w-[min(100%,62dvh)] overflow-hidden rounded-2xl bg-surface">
@@ -154,7 +154,7 @@ export default function CameraGuide({ previous, onPhoto, onClose, onCameraApp, l
               {ghost && previous && <img src={previous} alt="" className="absolute inset-0 size-full object-cover opacity-35" />}
               <span
                 aria-hidden="true"
-                className={`absolute left-1/2 top-1/2 aspect-square -translate-x-1/2 -translate-y-1/2 rounded-full border-2 shadow-[0_0_0_100vmax_rgb(5_7_10/0.45)] ${hint?.ok ? "border-accent" : "border-white/80"}`}
+                className={`absolute left-1/2 top-1/2 aspect-square -translate-x-1/2 -translate-y-1/2 rounded-full border-2 shadow-[0_0_0_100vmax_rgb(5_7_10/0.45)] ${hint?.ok && !hint.advice ? "border-accent" : "border-white/80"}`}
                 style={{ width: `${CIRCLE * 100}%` }}
               />
             </div>
