@@ -7,16 +7,35 @@ import { photoQuality } from "./engine/image.js";
 export const CIRCLE = 0.58;
 
 const HINTS = {
-  dark: "Too dark. Find more light.",
   bright: "Too bright. Move out of direct light.",
   blurry: "Blurry. Hold still, or move back a little.",
+  far: "Too far away. Move closer, until the spot fills the circle.",
+  near: "Too close. Move back, so that skin shows all round the spot.",
+  skin: "Point the camera at the skin, with the spot in the circle.",
 };
 
-/** What to tell someone aiming the camera, from one frame (RGBA bytes). ok: nothing to fix. */
-export function frameHint(rgba, width, height) {
+/** No model to look at frames: only light and focus count. */
+export const NO_VIEW = { distance: null, skin: true, none: true };
+
+/**
+ * What to tell someone aiming the camera, from one frame (RGBA bytes). seen: what the model made of a
+ * recent frame, null while it hasn't answered, NO_VIEW if it won't. light: "off" when this phone's lamp could be switched on.
+ * ok: the photo may be taken. advice: it could still be better. Darkness alone, "too far" and the skin check only
+ * advise, because they are wrong more often on dark skin. The dark limit would hold back 13.7% of phone photos of
+ * skin types V-VI and 3.7% of types I-II (medai results/eval/dark_limit_by_tone.json). Of the photos called too far,
+ * 38.0% and 21.6% still are when seen from nearer (far_check_by_tone.json), so moving closer doesn't always help.
+ */
+export function frameHint(rgba, width, height, { seen = NO_VIEW, light = null } = {}) {
   const { issues } = photoQuality(rgba, width, height);
-  const first = ["dark", "bright", "blurry"].find((k) => issues.includes(k)); // light first: it causes blur
-  return first ? { ok: false, text: HINTS[first] } : { ok: true, text: "Light and focus look fine. Fit the spot inside the circle." };
+  const lamp = light === "off" ? "Turn the light on." : "Find more light.";
+  const dark = issues.includes("dark");
+  if (issues.includes("bright")) return { ok: false, text: HINTS.bright };
+  if (issues.includes("blurry")) return { ok: false, text: dark ? `Too dark to see it sharply. ${lamp}` : HINTS.blurry }; // darkness blurs
+  if (!seen) return { ok: false, text: "Checking the distance. Keep the spot in the circle." };
+  if (seen.distance) return seen.distance === "far" ? { ok: true, advice: true, text: HINTS.far } : { ok: false, text: HINTS[seen.distance] };
+  if (dark) return { ok: true, advice: true, text: `It looks dark. ${lamp}` };
+  if (!seen.skin) return { ok: true, advice: true, text: HINTS.skin };
+  return { ok: true, text: seen.none ? "Light and focus look fine. Fit the spot inside the circle." : "Good. Hold still and take the photo." };
 }
 
 /** The centred square of a width x height picture. */

@@ -54,6 +54,9 @@ export async function onDeviceAvailable() {
 export const preloadModel = (source = "phone", onProgress) =>
   call({ type: "load", model: MODELS[source] ?? MODELS.phone }, onProgress);
 
+/** What the model makes of one square camera frame: { distance: "far" | "near" | null, skin }. */
+export const aimOnDevice = (frame, side) => call({ type: "aim", model: MODELS.phone, frame, side });
+
 // A photo checked with the wrong setting needs the other model for its recheck. Fetching that one
 // after the first check means the recheck works offline too. Not when the visitor is saving data.
 let stored = false;

@@ -5,6 +5,8 @@
 //
 // Ends with an error if anything is wrong. tests/*.test.js check the parts; this checks the whole.
 import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import { open, sleep } from "./chrome.mjs";
 import { elsewhere, serve } from "./server.mjs";
 
@@ -67,6 +69,21 @@ async function main(root, site) {
     check("a wrong setting is noticed and put right", again === "ok", again);
     check("no errors during the scans", !page.problems.length, page.problems.join("; "));
 
+    // A photo from too far away, chosen from the gallery, so past the camera's advice.
+    const told = {};
+    for (const name of ["melanoma", "mole"]) {
+      await page.visit(`${root}detect`);
+      told[name] = await page.run(`const i=new Image();i.src='${BASE}samples/example_${name}.jpg';await i.decode();const S=900,far=${name === "melanoma"};
+        const c=document.createElement('canvas');c.width=c.height=S;const x=c.getContext('2d');x.filter='blur(60px)';x.drawImage(i,-S,-S,3*S,3*S);x.filter='none';
+        x.drawImage(i,0,0,24,24,0,0,S,S);const k=Math.min(i.width,i.height);x.drawImage(i,(i.width-k)/2,(i.height-k)/2,k,k,...(far?[S/4,S/4,S/2,S/2]:[0,0,S,S]));
+        const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.95));const d=new DataTransfer();d.items.add(new File([b],'far.jpg',{type:'image/jpeg'}));
+        const f=document.querySelector('input[type=file]:not([capture])');f.files=d.files;f.dispatchEvent(new Event('change',{bubbles:true}));
+        for(let n=0;n<100;n++){const go=[...document.querySelectorAll('button')].find(b=>b.innerText.includes('Check this photo')&&b.offsetParent&&!b.disabled);if(go){go.click();break}await z(100)}
+        for(let n=0;n<450&&!location.pathname.includes('/result/');n++)await z(100);await z(800);return document.querySelector('main').innerText.replace(/\\s+/g,' ').slice(0,420)`);
+    }
+    check("a melanoma from too far away is not called harmless", /No answer|Melanoma|cancer/i.test(told.melanoma) && !/Ordinary mole|harmless growth/i.test(told.melanoma.slice(0, 120)), told.melanoma.slice(60, 260));
+    check("an ordinary mole still gets its answer", /mole/i.test(told.mole) && !/No answer/i.test(told.mole), told.mole.slice(60, 160));
+
     page.problems.length = 0;
     await page.visit(`${root}present`, "return document.querySelector('[aria-live]')?.innerText");
     const talk = await page.run(TALK);
@@ -125,26 +142,76 @@ async function phones(root) {
   }
 }
 
-/** Taking a photo: with a camera (Chrome's test picture), and with none, where the phone's camera app must be offered. */
+/** Short films for Chrome's camera, made from an example photo of a real spot. "far" is an imitation, like those in tools/distance. */
+async function films(root, folder) {
+  const page = await open();
+  try {
+    await page.visit(`${root}detect`);
+    const made = await page.run(`const i=new Image();i.src='${BASE}samples/example_mole.jpg';await i.decode();
+      const S=640,k=Math.min(i.width,i.height),out={};
+      const film=(name,draw)=>{const c=document.createElement('canvas');c.width=c.height=S;const x=c.getContext('2d');draw(x);out[name]=c.toDataURL('image/jpeg',.92).split(',')[1]};
+      const put=(x,at,s)=>x.drawImage(i,(i.width-k)/2,(i.height-k)/2,k,k,at,at,s,s);
+      film('good',x=>put(x,0,S));
+      film('dark',x=>{put(x,0,S);x.fillStyle='rgba(0,0,0,.75)';x.fillRect(0,0,S,S)});
+      film('blurred',x=>{x.filter='blur(14px)';put(x,-20,S+40)});
+      film('far',x=>{put(x,0,S);const [r,g,b]=x.getImageData(8,8,1,1).data;const p=x.createImageData(S,S);
+        let n=7;for(let q=0;q<S*S;q++){n=n*16807%2147483647;const v=(n/2147483647-.5)*14+Math.sin(q%S/170)*12+Math.cos((q/S|0)/140)*10;p.data.set([r+v,g+v,b+v,255],q*4)}x.putImageData(p,0,0);
+        put(x,S*.35,S*.3)});
+      return out`);
+    return Object.fromEntries(Object.entries(made).map(([name, jpeg]) => {
+      const at = path.join(folder, `${name}.mjpeg`);
+      fs.writeFileSync(at, Buffer.from(jpeg, "base64"));
+      return [name, at];
+    }));
+  } finally {
+    await page.close();
+  }
+}
+
+/** Taking a photo: the camera waits until it is good, says what to change, and gives way in the end. */
 async function camera(root) {
-  const press = (name) => `const b=[...document.querySelectorAll('button')].find(b=>b.innerText.trim()==='${name}'&&b.offsetParent);if(!b)return false;b.click();`;
-  for (const works of [true, false]) {
-    const page = await open({ width: 375, height: 760, mobile: true, flags: works ? ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"] : [] });
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), "spotscope-films-"));
+  const button = (name) => `[...document.querySelectorAll('button')].find(b=>b.innerText.trim()==='${name}'&&b.offsetParent)`;
+  const press = (name) => `const b=${button(name)};if(!b||b.disabled)return false;b.click();return true`;
+  const phone = async (flags, job) => {
+    const page = await open({ width: 375, height: 760, mobile: true, flags });
     try {
       await page.visit(`${root}detect`);
-      const opened = await page.run(`${press("Take a photo")}return true`);
-      if (works) {
-        const taken = opened && (await page.until(`${press("Take photo")}return true`));
-        const shown = taken && (await page.until("const i=document.querySelector('img[alt=\"The photo you chose\"]');return !document.querySelector('dialog')&&i?.naturalWidth"));
-        check("Take a photo opens the camera and takes one", Boolean(shown), shown ? `${shown} px` : `opened ${opened}, taken ${Boolean(taken)}`);
-      } else {
-        const why = await page.until("return document.querySelector('dialog [role=alert]')?.innerText");
-        const app = await page.run(`let hit=false;document.querySelector('input[capture]').addEventListener('click',()=>{hit=!document.querySelector('dialog[open]')});${press("Open the camera app")}return hit`);
-        check("without a camera, the phone's camera app is offered", Boolean(why && app), why || "no explanation");
-      }
+      await page.run(press("Take a photo"));
+      await job(page);
     } finally {
       await page.close();
     }
+  };
+  const taken = (page) => page.until("const i=document.querySelector('img[alt=\"The photo you chose\"]');return !document.querySelector('dialog')&&i?.naturalWidth");
+  const says = "document.querySelector('dialog [aria-live]')?.innerText??''";
+  try {
+    const film = await films(root, folder);
+    const feed = (name) => ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream", `--use-file-for-fake-video-capture=${film[name]}`];
+    const wrong = [["dark", /light/i, "it asks for light"], ["blurred", /blurry/i], ["far", /closer/i, "it asks to move closer"]];
+    await Promise.all([
+      phone(feed("good"), async (page) => {
+        const good = await page.until(`return /^Good/.test(${says})`, 30_000);
+        const shot = good && (await page.run(press("Take photo"))) && (await taken(page));
+        check("a good view: the photo can be taken", Boolean(shot), shot ? `${shot} px` : await page.run(`return ${says}`));
+      }),
+      (async () => {
+        for (const [name, hint, only] of wrong) await phone(feed(name), async (page) => {
+          const told = await page.until(`const t=${says};return ${hint}.test(t)&&${only ? "" : `${button("Take photo")}?.disabled&&`}t`, 30_000);
+          check(`a ${name} view: ${only ?? "it says so and waits"}`, Boolean(told), told || (await page.run(`return ${says}`)));
+          if (name !== "blurred") return;
+          const anyway = await page.until(press("Take it anyway"), 15_000);
+          check("after a while the photo can be taken anyway", Boolean(anyway && (await taken(page))));
+        });
+      })(),
+      phone([], async (page) => {
+        const why = await page.until("return document.querySelector('dialog [role=alert]')?.innerText");
+        const app = await page.run(`let hit=false;document.querySelector('input[capture]').addEventListener('click',()=>{hit=!document.querySelector('dialog[open]')});${button("Open the camera app")}?.click();return hit`);
+        check("without a camera, the phone's camera app is offered", Boolean(why && app), why || "no explanation");
+      }),
+    ]);
+  } finally {
+    fs.rmSync(folder, { recursive: true, force: true });
   }
 }
 

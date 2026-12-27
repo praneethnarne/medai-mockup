@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { CIRCLE, centreSquare, frameHint } from "../lib/framing.js";
+import { CIRCLE, NO_VIEW, centreSquare, frameHint } from "../lib/framing.js";
+import { aimOnDevice } from "../lib/onDevice.js";
 
 export const cameraAvailable = () => Boolean(navigator.mediaDevices?.getUserMedia);
 /** Phones and tablets, where a web page can also open the camera app. */
@@ -7,14 +8,18 @@ export const onTouch = () => matchMedia("(pointer: coarse)").matches;
 
 const LOOK = 448; // pixels per side checked while aiming
 const EVERY = 350; // ms between checks
+const REST = 400; // ms between two looks by the model, so the phone stays cool
+const PATIENCE = 8000; // ms of trying before the photo may be taken anyway
 
 /**
- * Full-screen camera with a circle to fit the spot in and hints about light and focus.
+ * Full-screen camera with a circle to fit the spot in and hints about light, focus and distance.
  * previous: an earlier photo of the same spot, shown faintly so the new one can be lined up.
  * onCameraApp: opens the phone's own camera app instead, offered until the picture is there.
- * The hints never block the shutter: the photo is checked again with the result.
+ * live: the model is on this device and may look at frames too, for the distance.
+ * The shutter waits until nothing needs fixing. After a while it can be pressed anyway: the checks are
+ * sometimes wrong, and the photo is checked again with the result.
  */
-export default function CameraGuide({ previous, onPhoto, onClose, onCameraApp }) {
+export default function CameraGuide({ previous, onPhoto, onClose, onCameraApp, live = false }) {
   const dialog = useRef(null);
   const video = useRef(null);
   const stream = useRef(null);
@@ -23,6 +28,15 @@ export default function CameraGuide({ previous, onPhoto, onClose, onCameraApp })
   const [hint, setHint] = useState(null);
   const [ghost, setGhost] = useState(Boolean(previous));
   const [light, setLight] = useState(null); // null: this camera has no light to switch
+  const model = useRef(live); // known only a moment after the page opens
+  useEffect(() => {
+    model.current = live;
+  }, [live]);
+  const lamp = useRef(null);
+  useEffect(() => {
+    lamp.current = light;
+  }, [light]);
+  const [waited, setWaited] = useState(false);
 
   useEffect(() => {
     let alive = true;
@@ -34,6 +48,16 @@ export default function CameraGuide({ previous, onPhoto, onClose, onCameraApp })
     canvas.height = LOOK;
     const ctx = canvas.getContext("2d", { willReadFrequently: true });
     let last = null;
+    let seen = null; // the model's last view of a frame, NO_VIEW if it can't look
+    let looking = false;
+    let began = 0;
+    function lookToo(frame) {
+      if (looking || !model.current) return;
+      looking = true;
+      aimOnDevice(frame, LOOK)
+        .then((v) => { seen = v; }, () => { seen = NO_VIEW; })
+        .finally(() => setTimeout(() => { looking = false; }, REST));
+    }
     const fail = (text) => {
       if (!alive) return;
       setProblem(text);
@@ -47,7 +71,11 @@ export default function CameraGuide({ previous, onPhoto, onClose, onCameraApp })
         setState("live"); // there is a picture to take
         const { side, x, y } = centreSquare(v.videoWidth, v.videoHeight);
         ctx.drawImage(v, x, y, side, side, 0, 0, LOOK, LOOK);
-        const next = frameHint(ctx.getImageData(0, 0, LOOK, LOOK).data, LOOK, LOOK);
+        const frame = ctx.getImageData(0, 0, LOOK, LOOK).data;
+        const next = frameHint(frame, LOOK, LOOK, { seen: model.current ? seen : NO_VIEW, light: lamp.current === false ? "off" : null });
+        lookToo(frame);
+        began ||= performance.now();
+        if (performance.now() - began > PATIENCE) setWaited(true);
         if (last?.text === next.text) setHint((h) => (h?.text === next.text ? h : next)); // twice in a row, so it doesn't flicker
         last = next;
       }
@@ -118,7 +146,7 @@ export default function CameraGuide({ previous, onPhoto, onClose, onCameraApp })
           <p role="alert" className="max-w-sm text-center">{problem}</p>
         ) : (
           <>
-            <p aria-live="polite" className={`min-h-6 text-center font-medium ${hint && !hint.ok ? "text-prompt" : "text-ink"}`}>
+            <p aria-live="polite" className={`min-h-6 text-center font-medium ${hint && (!hint.ok || hint.advice) ? "text-prompt" : "text-ink"}`}>
               {state === "starting" ? "Starting the camera…" : (hint?.text ?? "Put the spot inside the circle, with skin all round it.")}
             </p>
             <div className="relative aspect-square w-full max-w-[min(100%,62dvh)] overflow-hidden rounded-2xl bg-surface">
@@ -126,7 +154,7 @@ export default function CameraGuide({ previous, onPhoto, onClose, onCameraApp })
               {ghost && previous && <img src={previous} alt="" className="absolute inset-0 size-full object-cover opacity-35" />}
               <span
                 aria-hidden="true"
-                className={`absolute left-1/2 top-1/2 aspect-square -translate-x-1/2 -translate-y-1/2 rounded-full border-2 shadow-[0_0_0_100vmax_rgb(5_7_10/0.45)] ${hint?.ok ? "border-accent" : "border-white/80"}`}
+                className={`absolute left-1/2 top-1/2 aspect-square -translate-x-1/2 -translate-y-1/2 rounded-full border-2 shadow-[0_0_0_100vmax_rgb(5_7_10/0.45)] ${hint?.ok && !hint.advice ? "border-accent" : "border-white/80"}`}
                 style={{ width: `${CIRCLE * 100}%` }}
               />
             </div>
@@ -147,8 +175,9 @@ export default function CameraGuide({ previous, onPhoto, onClose, onCameraApp })
             </button>
           )}
           {state === "live" && (
-            <button type="button" onClick={take} className="min-h-14 rounded-full bg-accent px-7 font-semibold text-on-accent hover:bg-accent-dark">Take photo</button>
+            <button type="button" onClick={take} disabled={!hint?.ok} className="min-h-14 rounded-full bg-accent px-7 font-semibold text-on-accent hover:bg-accent-dark disabled:bg-surface disabled:text-muted disabled:ring-1 disabled:ring-line">Take photo</button>
           )}
+          {state === "live" && waited && hint && !hint.ok && <button type="button" className={button} onClick={take}>Take it anyway</button>}
           {light !== null && <button type="button" aria-pressed={light} className={button} onClick={toggleLight}>{light ? "Light off" : "Light on"}</button>}
           {previous && state === "live" && (
             <button type="button" aria-pressed={ghost} className={button} onClick={() => setGhost(!ghost)}>{ghost ? "Hide last photo" : "Show last photo"}</button>

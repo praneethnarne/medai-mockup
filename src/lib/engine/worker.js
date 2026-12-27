@@ -3,7 +3,8 @@
 
 import * as ort from "onnxruntime-web/wasm";
 import wasmUrl from "onnxruntime-web/ort-wasm-simd-threaded.wasm?url";
-import { decide } from "./decide.js";
+import { decide, riskGroups } from "./decide.js";
+import { distanceInput, distanceOf, middleOf } from "./distance.js";
 import { greyDetail, heatPixels, photoQuality, resizeAndCrop, toTensor } from "./image.js";
 import { CACHE, shareModel, storeModel } from "./modelStore.js";
 import { oneAtATime } from "./queue.js";
@@ -81,20 +82,40 @@ async function toDataUrl(pixels, size, type) {
   return blobToDataUrl(await canvas.convertToBlob({ type, quality: 0.9 }));
 }
 
+/** One pass of the model over a picture. */
+async function look(meta, session, rgba, width, height) {
+  const size = meta.imageSize;
+  const rgb = resizeAndCrop(rgba, width, height, meta.resize, size);
+  const image = new ort.Tensor("float32", toTensor(rgb, size, meta.mean, meta.std), [1, 3, size, size]);
+  return { rgb, out: await alone(() => session.run({ image })) };
+}
+
+/** A quick look at one camera frame while someone is aiming. */
+async function aim({ frame, side, model, base }) {
+  const { meta, session } = await load(model, base, () => {});
+  const { out } = await look(meta, session, frame, side, side);
+  return { distance: distanceOf(distanceInput(out, meta.imageSize), meta.version), skin: !meta.skinGate || out.skin.data[0] >= 0 };
+}
+
 async function predict({ file, model, base }, onProgress) {
   const { meta, session, checked } = await load(model, base, onProgress);
   const started = performance.now();
   const { rgba, width, height, canvas } = await decode(file);
   const size = meta.imageSize;
-  const rgb = resizeAndCrop(rgba, width, height, meta.resize, size);
-  const image = new ort.Tensor("float32", toTensor(rgb, size, meta.mean, meta.std), [1, 3, size, size]);
-  const out = await alone(() => session.run({ image }));
+  const { rgb, out } = await look(meta, session, rgba, width, height);
   const probs = Array.from(out.probs.data);
   const oodScore = out.ood.data[0];
   const { status, top, triage, doubtSkin } = decide(probs, meta, oodScore, {
     skin: meta.skinGate ? out.skin.data[0] : 0,
     detail: greyDetail(rgb),
   });
+  // Only a harmless answer needs the second look (triage.js, middleDisagrees), and only the phone model was tested with it.
+  let middleRisk = null;
+  if (meta.clinicCheck && triage.benign >= Math.max(triage.indeterminate, triage.malignant)) {
+    const middle = middleOf(rgba, width, height);
+    const near = await look(meta, session, middle.rgba, middle.side, middle.side);
+    middleRisk = 1 - riskGroups(Array.from(near.out.probs.data), meta.triage).benign;
+  }
   const inferenceMs = Math.round(performance.now() - started);
 
   const cam = out.cams.data.subarray(top * size * size, (top + 1) * size * size);
@@ -117,6 +138,7 @@ async function predict({ file, model, base }, onProgress) {
     predicted: meta.classes[top],
     confidence: probs[top],
     triage,
+    middleRisk,
     probabilities: Object.fromEntries(meta.classes.map((c, i) => [c, probs[i]])),
     oodScore,
     // Where this photo sits among the known cases (lib/cases.js); only the phone model has them.
@@ -136,6 +158,7 @@ self.onmessage = async ({ data }) => {
     let result = true;
     if (type === "load") await load(data.model, data.base, onProgress);
     else if (type === "store") result = await storeModel(`${data.base}${data.model}`, await openCache());
+    else if (type === "aim") result = await aim(data);
     else result = await predict(data, onProgress);
     self.postMessage({ id, result });
   } catch (e) {

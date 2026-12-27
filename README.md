@@ -65,7 +65,7 @@ Tested in Chrome and in Safari's engine on a Mac (`tools/safari/drive.swift`). N
   the most cautious one sets the advice (`src/lib/triage.js`).
 - **Remembers where it is.** Turn a 3D body and tap the place; saved spots show as pins on it, most
   serious first. Without WebGL, flat versions are used.
-- **Helps with the photo.** "Take a photo" opens a camera with a circle for the spot and hints on light and focus. If the browser can't use the camera, it offers the phone's own camera app.
+- **Helps with the photo.** "Take a photo" opens a camera with a circle for the spot. It says what to change (light, focus, too close, too far) and the shutter waits until it looks right (not for "too dark" or "too far", which are wrong more often on darker skin); after 8 seconds the photo can be taken anyway. If the browser can't use the camera, it offers the phone's own camera app.
   It needs https or localhost, so it won't show on a phone opening `http://<this computer>:5180`.
 - **Follows a spot over time**, with a slider between two photos and a calendar reminder. An earlier
   warning is never cancelled by a milder newer photo.
@@ -129,7 +129,10 @@ asks first. The published site has this turned off.
 ## Known limits
 
 - There are no accounts. The old sign-in and sign-up addresses go to the front page.
-- The camera guide has only been tested with a stand-in video, not on a phone.
+- The camera opens on a real phone. Its advice on distance was learned from photos made to look nearer or further, not from real distances: it misses more than half of the photos that are too close and some that are too far, and about 1 in 20 good views is told to move (`tools/distance/result.json`).
+- "Move closer" appears more often on darker skin: on 28.5% of SCIN photos of skin types V-VI and 21.8% of types I-II. Seen from nearer, 38.0% and 21.6% of those still get it (medai `results/eval/far_check_by_tone.json`), so it only advises. The blur, brightness and "too close" limits show no such gap.
+- On a first visit the shutter also waits for the model to download, for 8 seconds at most.
+- From too far away the model overlooks cancers. A "harmless" must therefore also hold for the middle of the photo, for chosen photos too. That stops most of these mistakes, not all, and turns some rightly harmless answers into "not sure".
 - It flags fewer cancers on darker skin, and it can't judge whether a spot has changed.
 - Some pictures that aren't skin still get an answer.
 

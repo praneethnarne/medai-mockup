@@ -259,6 +259,7 @@ export default function Detect() {
           {aiming && (
             <CameraGuide
               previous={previous ? (previous.photoUrl ?? previous.cropUrl) : null}
+              live={mode === "device" && source === "phone"}
               onClose={() => setAiming(false)}
               onCameraApp={() => cameraApp.current?.click()}
               onPhoto={(photo) => {
