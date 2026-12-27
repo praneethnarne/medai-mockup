@@ -130,6 +130,8 @@ asks first. The published site has this turned off.
 
 - There are no accounts. The old sign-in and sign-up addresses go to the front page.
 - The camera opens on a real phone. Its advice on distance was learned from photos made to look nearer or further, not from real distances: it misses more than half of the photos that are too close and some that are too far, and about 1 in 20 good views is told to move (`tools/distance/result.json`).
+- "Move closer" appears more often on darker skin: on 28.5% of SCIN photos of skin types V-VI, 21.8% of types I-II and 19.9% of types III-IV (medai `results/eval/camera_limits_by_tone.json`). The lightest tone also gets it often, so the cause may be how those photos were framed. Until that is known the shutter still waits, because photos from too far away hide cancers. The blur, brightness and "too close" limits show no such gap.
+- On a first visit the shutter also waits for the model to download, for 8 seconds at most.
 - From too far away the model overlooks cancers. A "harmless" must therefore also hold for the middle of the photo, for chosen photos too. That stops most of these mistakes, not all, and turns some rightly harmless answers into "not sure".
 - It flags fewer cancers on darker skin, and it can't judge whether a spot has changed.
 - Some pictures that aren't skin still get an answer.
