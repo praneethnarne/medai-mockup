@@ -50,7 +50,9 @@ const fine = Uint8ClampedArray.from({ length: S * S * 4 }, (_, i) => (i % 4 === 
 const dark = fine.map((v, i) => (i % 4 === 3 ? 255 : v / 4));
 test("the camera waits for light, focus and distance, but only advises about skin", () => {
   const say = (frame, more) => frameHint(frame, S, S, more);
-  assert.match(say(dark, { light: "off", seen: { distance: "far", skin: true } }).text, /Turn the light on/);
+  assert.match(say(dark, { light: "off" }).text, /Turn the light on/);
+  assert.equal(say(dark, { light: "off" }).ok, true); // darkness alone may be dark skin, so it never locks the shutter
+  assert.match(say(dark, { seen: { distance: "far", skin: true } }).text, /closer/); // and doesn't hide what does
   assert.match(say(fine, { seen: { distance: "far", skin: true } }).text, /closer/);
   assert.equal(say(fine, { seen: { distance: "far", skin: true } }).ok, false);
   assert.match(say(fine, { seen: { distance: "near", skin: true } }).text, /back/);

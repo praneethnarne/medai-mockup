@@ -7,7 +7,6 @@ import { photoQuality } from "./engine/image.js";
 export const CIRCLE = 0.58;
 
 const HINTS = {
-  dark: "Too dark. Find more light.",
   bright: "Too bright. Move out of direct light.",
   blurry: "Blurry. Hold still, or move back a little.",
   far: "Too far away. Move closer, until the spot fills the circle.",
@@ -21,15 +20,19 @@ export const NO_VIEW = { distance: null, skin: true, none: true };
 /**
  * What to tell someone aiming the camera, from one frame (RGBA bytes). seen: what the model made of a
  * recent frame, null while it hasn't answered, NO_VIEW if it won't. light: "off" when this phone's lamp could be switched on.
- * ok: the photo may be taken. The skin check only advises: it doubts dark skin more often than light.
+ * ok: the photo may be taken. Darkness alone and the skin check only advise, because both are wrong more often on
+ * dark skin: the dark limit would hold back 13.7% of phone photos of skin types V-VI and 3.7% of types I-II
+ * (medai results/eval/dark_limit_by_tone.json).
  */
 export function frameHint(rgba, width, height, { seen = NO_VIEW, light = null } = {}) {
   const { issues } = photoQuality(rgba, width, height);
-  const first = ["dark", "bright", "blurry"].find((k) => issues.includes(k)); // light first: it causes blur
-  if (first === "dark" && light === "off") return { ok: false, text: "Too dark. Turn the light on." };
-  if (first) return { ok: false, text: HINTS[first] };
+  const lamp = light === "off" ? "Turn the light on." : "Find more light.";
+  const dark = issues.includes("dark");
+  if (issues.includes("bright")) return { ok: false, text: HINTS.bright };
+  if (issues.includes("blurry")) return { ok: false, text: dark ? `Too dark to see it sharply. ${lamp}` : HINTS.blurry }; // darkness blurs
   if (!seen) return { ok: false, text: "Checking the distance. Keep the spot in the circle." };
   if (seen.distance) return { ok: false, text: HINTS[seen.distance] };
+  if (dark) return { ok: true, text: `It looks dark. ${lamp}` };
   if (!seen.skin) return { ok: true, text: HINTS.skin };
   return { ok: true, text: seen.none ? "Light and focus look fine. Fit the spot inside the circle." : "Good. Hold still and take the photo." };
 }

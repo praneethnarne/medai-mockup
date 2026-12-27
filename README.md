@@ -65,7 +65,7 @@ Tested in Chrome and in Safari's engine on a Mac (`tools/safari/drive.swift`). N
   the most cautious one sets the advice (`src/lib/triage.js`).
 - **Remembers where it is.** Turn a 3D body and tap the place; saved spots show as pins on it, most
   serious first. Without WebGL, flat versions are used.
-- **Helps with the photo.** "Take a photo" opens a camera with a circle for the spot. It says what to change (light, focus, too close, too far) and the shutter waits until it looks right; after 8 seconds the photo can be taken anyway. If the browser can't use the camera, it offers the phone's own camera app.
+- **Helps with the photo.** "Take a photo" opens a camera with a circle for the spot. It says what to change (light, focus, too close, too far) and the shutter waits until it looks right (not for darkness alone, which it confuses with darker skin); after 8 seconds the photo can be taken anyway. If the browser can't use the camera, it offers the phone's own camera app.
   It needs https or localhost, so it won't show on a phone opening `http://<this computer>:5180`.
 - **Follows a spot over time**, with a slider between two photos and a calendar reminder. An earlier
   warning is never cancelled by a milder newer photo.
