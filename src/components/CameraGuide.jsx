@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { CIRCLE, centreSquare, frameHint } from "../lib/framing.js";
 
 export const cameraAvailable = () => Boolean(navigator.mediaDevices?.getUserMedia);
+/** Phones and tablets, where a web page can also open the camera app. */
+export const onTouch = () => matchMedia("(pointer: coarse)").matches;
 
 const LOOK = 448; // pixels per side checked while aiming
 const EVERY = 350; // ms between checks
@@ -9,9 +11,10 @@ const EVERY = 350; // ms between checks
 /**
  * Full-screen camera with a circle to fit the spot in and hints about light and focus.
  * previous: an earlier photo of the same spot, shown faintly so the new one can be lined up.
+ * onCameraApp: opens the phone's own camera app instead, offered until the picture is there.
  * The hints never block the shutter: the photo is checked again with the result.
  */
-export default function CameraGuide({ previous, onPhoto, onClose }) {
+export default function CameraGuide({ previous, onPhoto, onClose, onCameraApp }) {
   const dialog = useRef(null);
   const video = useRef(null);
   const stream = useRef(null);
@@ -131,6 +134,18 @@ export default function CameraGuide({ previous, onPhoto, onClose }) {
         )}
         <div className="flex w-full max-w-md flex-wrap items-center justify-center gap-3">
           <button type="button" className={button} onClick={close}>{state === "failed" ? "Back" : "Cancel"}</button>
+          {state !== "live" && onTouch() && (
+            <button
+              type="button"
+              onClick={() => {
+                close(); // first: while the dialog is open, nothing outside it can be pressed
+                onCameraApp();
+              }}
+              className="min-h-14 rounded-full bg-accent px-7 font-semibold text-on-accent hover:bg-accent-dark"
+            >
+              Open the camera app
+            </button>
+          )}
           {state === "live" && (
             <button type="button" onClick={take} className="min-h-14 rounded-full bg-accent px-7 font-semibold text-on-accent hover:bg-accent-dark">Take photo</button>
           )}
