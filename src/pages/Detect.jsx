@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import Layout from "../components/Layout.jsx";
 import BodyMap from "../components/BodyMap.jsx";
-import CameraGuide, { cameraAvailable } from "../components/CameraGuide.jsx";
+import CameraGuide, { cameraAvailable, onTouch } from "../components/CameraGuide.jsx";
 import { REGIONS } from "../data/bodyRegions.js";
 import AnalysingState from "../components/AnalysingState.jsx";
 import ServerSettings from "../components/ServerSettings.jsx";
@@ -40,6 +40,7 @@ export default function Detect() {
   const previous = spot && scans.find((s) => s.spotId === spot.id);
 
   const inputRef = useRef(null);
+  const cameraApp = useRef(null);
   const here = useRef(true); // still on this page?
   useEffect(() => {
     here.current = true;
@@ -203,27 +204,30 @@ export default function Detect() {
               dragging ? "border-accent bg-accent-wash" : imageUrl ? "border-line bg-surface" : "border-dashed border-line bg-surface"
             }`}
           >
-            <button type="button" onClick={() => inputRef.current?.click()} className="block w-full text-center">
-              {imageUrl ? (
-                <>
-                  <img src={imageUrl} alt="The photo you chose" className="max-h-96 w-full object-contain" />
-                  <span className="flex min-h-11 items-center justify-center border-t border-line text-sm font-medium text-accent-dark">
-                    Choose a different photo
-                  </span>
-                </>
-              ) : (
-                <span className="flex flex-col items-center gap-3 px-6 py-14">
-                  <span className="flex size-14 items-center justify-center rounded-full bg-accent-wash text-accent-dark">
-                    <svg viewBox="0 0 24 24" className="size-7" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
-                      <path d="M4 8h3l2-3h6l2 3h3v11H4z" strokeLinejoin="round" />
-                      <circle cx="12" cy="13" r="3.5" />
-                    </svg>
-                  </span>
-                  <span className="text-base font-medium">Take or choose a photo</span>
-                  <span className="text-sm text-muted">Good light, in focus, with skin showing all round the spot</span>
+            {imageUrl ? (
+              <img src={imageUrl} alt="The photo you chose" className="max-h-96 w-full object-contain" />
+            ) : (
+              <span className="flex flex-col items-center gap-3 px-6 pb-2 pt-10 text-center">
+                <span className="flex size-14 items-center justify-center rounded-full bg-accent-wash text-accent-dark">
+                  <svg viewBox="0 0 24 24" className="size-7" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
+                    <path d="M4 8h3l2-3h6l2 3h3v11H4z" strokeLinejoin="round" />
+                    <circle cx="12" cy="13" r="3.5" />
+                  </svg>
                 </span>
+                <span className="text-sm text-muted">Good light, in focus, with skin showing all round the spot</span>
+              </span>
+            )}
+            {/* Two buttons, because many phones answer a plain file button with the gallery only. */}
+            <div className={`flex flex-wrap gap-2 p-4 ${imageUrl ? "border-t border-line" : "pb-8"}`}>
+              {(cameraAvailable() || onTouch()) && (
+                <button type="button" onClick={() => (cameraAvailable() ? setAiming(true) : cameraApp.current?.click())} className={`min-h-12 flex-1 whitespace-nowrap rounded-lg px-4 font-semibold ${imageUrl ? "border border-line text-accent-dark hover:bg-ground" : "bg-accent text-on-accent hover:bg-accent-dark"}`}>
+                  {imageUrl ? "Take another" : "Take a photo"}
+                </button>
               )}
-            </button>
+              <button type="button" onClick={() => inputRef.current?.click()} className="min-h-12 flex-1 whitespace-nowrap rounded-lg border border-line px-4 font-semibold text-accent-dark hover:bg-ground">
+                {imageUrl ? "Choose another" : "Choose a photo"}
+              </button>
+            </div>
           </div>
           <input
             ref={inputRef}
@@ -238,15 +242,25 @@ export default function Detect() {
             }}
           />
 
-          {cameraAvailable() && (
-            <button type="button" onClick={() => setAiming(true)} className="mt-3 flex min-h-12 w-full items-center justify-center rounded-lg border border-accent/40 bg-accent-wash px-5 font-semibold text-accent-dark hover:border-accent">
-              {imageUrl ? "Take another with the camera guide" : "Use the camera guide"}
-            </button>
-          )}
+          {/* The phone's own camera app, for when the browser can't or may not use the camera. */}
+          <input
+            ref={cameraApp}
+            type="file"
+            accept="image/*"
+            capture="environment"
+            className="sr-only"
+            tabIndex={-1}
+            aria-label="Photo of the spot, from the camera app"
+            onChange={(e) => {
+              accept(e.target.files?.[0]);
+              e.target.value = "";
+            }}
+          />
           {aiming && (
             <CameraGuide
               previous={previous ? (previous.photoUrl ?? previous.cropUrl) : null}
               onClose={() => setAiming(false)}
+              onCameraApp={() => cameraApp.current?.click()}
               onPhoto={(photo) => {
                 setAiming(false);
                 accept(photo);

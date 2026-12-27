@@ -12,11 +12,11 @@ const running = new Set();
 process.on("exit", () => running.forEach((c) => c.kill("SIGKILL")));
 for (const signal of ["SIGINT", "SIGTERM"]) process.on(signal, () => process.exit(1));
 
-export async function open({ width = 1200, height = 800, mobile = false } = {}) {
+export async function open({ width = 1200, height = 800, mobile = false, flags = [] } = {}) {
   const profile = fs.mkdtempSync(path.join(os.tmpdir(), "spotscope-check-"));
   const bin = process.env.CHROME ?? PLACES.find((p) => fs.existsSync(p));
   if (!bin) throw new Error("Chrome not found. Set CHROME to its path.");
-  const args = ["--headless=new", `--user-data-dir=${profile}`, "--remote-debugging-port=0", "--no-first-run", "--enable-unsafe-swiftshader", ...(process.env.CI ? ["--no-sandbox"] : []), "about:blank"];
+  const args = ["--headless=new", `--user-data-dir=${profile}`, "--remote-debugging-port=0", "--no-first-run", "--enable-unsafe-swiftshader", ...(process.env.CI ? ["--no-sandbox"] : []), ...flags, "about:blank"];
   const chrome = spawn(bin, args, { stdio: "ignore" });
   running.add(chrome);
   const ended = new Promise((r) => chrome.on("exit", r)).then(() => running.delete(chrome));
@@ -66,6 +66,7 @@ export async function open({ width = 1200, height = 800, mobile = false } = {}) 
     };
     for (const domain of ["Page", "Runtime", "Log", "Network"]) await send(`${domain}.enable`);
     await send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile });
+    if (mobile) await send("Emulation.setTouchEmulationEnabled", { enabled: true });
     /** Waits until code returns something true, and gives it back. False after `limit` ms. */
     const until = async (code, limit = 20_000) => {
       for (const end = Date.now() + limit; Date.now() < end; await sleep(150)) {

@@ -125,6 +125,29 @@ async function phones(root) {
   }
 }
 
+/** Taking a photo: with a camera (Chrome's test picture), and with none, where the phone's camera app must be offered. */
+async function camera(root) {
+  const press = (name) => `const b=[...document.querySelectorAll('button')].find(b=>b.innerText.trim()==='${name}'&&b.offsetParent);if(!b)return false;b.click();`;
+  for (const works of [true, false]) {
+    const page = await open({ width: 375, height: 760, mobile: true, flags: works ? ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"] : [] });
+    try {
+      await page.visit(`${root}detect`);
+      const opened = await page.run(`${press("Take a photo")}return true`);
+      if (works) {
+        const taken = opened && (await page.until(`${press("Take photo")}return true`));
+        const shown = taken && (await page.until("const i=document.querySelector('img[alt=\"The photo you chose\"]');return !document.querySelector('dialog')&&i?.naturalWidth"));
+        check("Take a photo opens the camera and takes one", Boolean(shown), shown ? `${shown} px` : `opened ${opened}, taken ${Boolean(taken)}`);
+      } else {
+        const why = await page.until("return document.querySelector('dialog [role=alert]')?.innerText");
+        const app = await page.run(`let hit=false;document.querySelector('input[capture]').addEventListener('click',()=>{hit=!document.querySelector('dialog[open]')});${press("Open the camera app")}return hit`);
+        check("without a camera, the phone's camera app is offered", Boolean(why && app), why || "no explanation");
+      }
+    } finally {
+      await page.close();
+    }
+  }
+}
+
 /** A device that calculates wrongly, imitated by a model description with a wrong setting. */
 async function wrongDevice() {
   const site = await serve("dist", BASE, (at, bytes) => (/models\/.*\.json$/.test(at) ? Buffer.from(bytes.toString().replace("0.485", "0.785")) : bytes));
@@ -139,11 +162,11 @@ async function wrongDevice() {
   }
 }
 
-if (live) await Promise.all([main(live), phones(live)]);
+if (live) await Promise.all([main(live), phones(live).then(() => camera(live))]);
 else {
   if (!fs.existsSync("dist/version.json") || !fs.existsSync("dist/404.html")) throw new Error("Build it first, the way it is published: npm run build:pages");
   const [first, second] = [await serve("dist", BASE), await serve("dist", BASE)];
-  await Promise.all([main(first.origin + BASE, first), phones(second.origin + BASE).then(wrongDevice)]);
+  await Promise.all([main(first.origin + BASE, first), phones(second.origin + BASE).then(() => camera(second.origin + BASE)).then(wrongDevice)]);
   await second.stop();
 }
 console.log(failed.length ? `\n${failed.length} failed` : "\nAll good");
