@@ -1,29 +1,35 @@
 @import "tailwindcss";
+/* Fonts ship with the site: no request to anyone else when a page opens. */
+@import "@fontsource-variable/plus-jakarta-sans";
+@import "@fontsource/ibm-plex-mono/latin-400.css";
+@import "@fontsource/ibm-plex-mono/latin-500.css";
 
 @theme {
-  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Plus Jakarta Sans Variable", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, monospace;
 
-  --color-ground: #f6f5f1;
-  --color-surface: #ffffff;
-  --color-ink: #14181f;
-  --color-muted: #5b6170;
-  --color-line: #e6e3dc;
+  --color-ground: #05070a;
+  --color-surface: #0d1117;
+  --color-ink: #eef2f6;
+  --color-muted: #9aa4b2;
+  --color-line: #222a34;
 
-  --color-accent: #0f766e;
-  --color-accent-dark: #0b5952;
-  --color-accent-wash: #e3f1ee;
+  --color-accent: #2dd4bf;
+  --color-accent-dark: #5eead4;
+  --color-accent-wash: #0c2a27;
+  --color-on-accent: #03201c;
 
-  --color-urgent: #b42318;
-  --color-urgent-wash: #fdeceb;
-  --color-prompt: #b45309;
-  --color-prompt-wash: #fdf3e7;
-  --color-routine: #5b6170;
-  --color-routine-wash: #eef1f3;
+  --color-urgent: #f97066;
+  --color-urgent-wash: #2b1113;
+  --color-prompt: #fdb022;
+  --color-prompt-wash: #2a1c08;
+  --color-routine: #9aa4b2;
+  --color-routine-wash: #1a2029;
 }
 
 html {
   -webkit-font-smoothing: antialiased;
+  color-scheme: dark;
 }
 
 body {
@@ -38,9 +44,42 @@ body {
   outline-offset: 2px;
 }
 
+/* Focused by the page itself when it opens, not by the visitor. */
+main:focus {
+  outline: none;
+}
+
 h1, h2, h3 { letter-spacing: -0.02em; }
 a, button, summary { transition: background-color .15s, color .15s, box-shadow .15s, transform .15s; }
 .card-hover:hover { box-shadow: 0 6px 24px -12px rgb(20 24 31 / 0.25); transform: translateY(-1px); }
-@keyframes fade-up { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes fade-up { from { transform: translateY(8px); } to { transform: none; } }
+/* Words of a part you have scrolled past. */
+[data-off] * { pointer-events: none; }
 .landing-hero,
 .result-hero { animation: fade-up .35s ease both; }
+
+/* Soft glow behind primary buttons on the dark theme. */
+.glow { box-shadow: 0 0 0 1px rgb(45 212 191 / 0.25), 0 10px 30px -8px rgb(45 212 191 / 0.45); }
+
+/* The line that passes over a photo while the model works. */
+.scan::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 35%;
+  background: linear-gradient(to bottom, transparent, rgb(45 212 191 / 0.35));
+  border-bottom: 2px solid var(--color-accent);
+  animation: scan 1.6s ease-in-out infinite alternate;
+}
+@keyframes scan { from { transform: translateY(-100%); } to { transform: translateY(286%); } }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+/* Printing gives the one-page doctor summary on white paper, not the dark screen. */
+@media print {
+  @page { margin: 16mm; }
+  html { color-scheme: light; }
+  body { background: #fff; color: #000; }
+}

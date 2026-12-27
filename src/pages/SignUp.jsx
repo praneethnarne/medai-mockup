@@ -62,7 +62,7 @@ export default function SignUp() {
         </div>
         <button
           type="submit"
-          className="mt-1 flex min-h-12 items-center justify-center rounded-md bg-accent px-4 font-medium text-white transition-colors hover:bg-accent-dark"
+          className="mt-1 flex min-h-12 items-center justify-center rounded-md bg-accent px-4 font-medium text-on-accent transition-colors hover:bg-accent-dark"
         >
           Continue
         </button>

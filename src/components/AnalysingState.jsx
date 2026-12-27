@@ -1,62 +1,50 @@
-import { PIPELINE_STAGES } from "../lib/mockPredict.js";
+import { useEffect, useRef, useState } from "react";
 
-export default function AnalysingState({ stageIndex, imageUrl, live = false }) {
+// Shown while the model works. `progress` (0..1) is the one-off model download, when there is one.
+export default function AnalysingState({ imageUrl, progress, mode }) {
+  const downloading = progress != null && progress < 1;
+  const canvas = useRef(null);
+  const [flat, setFlat] = useState(() => window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+
+  useEffect(() => {
+    if (flat) return undefined;
+    let alive = true;
+    let scene;
+    const fail = () => alive && setFlat(true);
+    import("./scanScene.js")
+      .then(({ createScan }) => alive && createScan(canvas.current, { photo: imageUrl, onLost: fail }))
+      .then((s) => {
+        if (s && !alive) s.dispose();
+        else scene = s;
+      })
+      .catch(fail);
+    return () => {
+      alive = false;
+      scene?.dispose();
+    };
+  }, [flat, imageUrl]);
+
   return (
-    <div className="rounded-xl border border-line bg-surface p-6 sm:p-8">
-      <div className="flex flex-wrap items-start gap-6">
-        <div className="size-28 shrink-0 overflow-hidden rounded-lg border border-line bg-ground">
+    <div className={`mx-auto flex max-w-sm flex-col items-center text-center ${flat ? "py-10" : "min-h-[calc(100svh-11rem)] justify-end pb-6"}`} role="status">
+      {flat ? (
+        <div className="scan relative size-56 overflow-hidden rounded-2xl border border-line bg-ground">
           <img src={imageUrl} alt="" className="size-full object-cover" />
         </div>
-
-        <div className="min-w-0 flex-1">
-          <h1 className="mb-1 text-lg font-semibold">Analysing image</h1>
-          <p className="mb-5 text-sm text-muted">
-            {live ? "Running on the trained model." : "Simulation — no model server connected."}
-          </p>
-
-          <ol className="flex flex-col gap-3">
-            {PIPELINE_STAGES.map((stage, i) => {
-              const done = i < stageIndex;
-              const active = i === stageIndex;
-              return (
-                <li key={stage.key} className="flex items-center gap-3 text-sm">
-                  <span
-                    aria-hidden="true"
-                    className={`flex size-5 shrink-0 items-center justify-center rounded-full border ${
-                      done
-                        ? "border-accent bg-accent text-white"
-                        : active
-                          ? "border-accent text-accent"
-                          : "border-line text-line"
-                    }`}
-                  >
-                    {done ? (
-                      <svg
-                        viewBox="0 0 16 16"
-                        className="size-3"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2.5"
-                      >
-                        <path d="M3 8.5l3 3 7-7" strokeLinecap="round" strokeLinejoin="round" />
-                      </svg>
-                    ) : (
-                      <span
-                        className={`size-1.5 rounded-full ${
-                          active ? "animate-pulse bg-accent" : "bg-line"
-                        }`}
-                      />
-                    )}
-                  </span>
-                  <span className={done || active ? "text-ink" : "text-muted"}>
-                    {stage.label}
-                  </span>
-                </li>
-              );
-            })}
-          </ol>
+      ) : (
+        <canvas ref={canvas} aria-hidden="true" className="pointer-events-none fixed inset-0 -z-10 size-full" />
+      )}
+      <h1 className="mt-6 text-2xl font-bold">{downloading ? "Getting the model ready" : "Checking your photo"}</h1>
+      <p className="mt-1 text-sm text-muted">
+        {downloading
+          ? "An 11 MB download, only the first time. A second one for the other photo type follows after your check."
+          : { device: "On this device. Your photo isn't uploaded.", server: "On the connected model server." }[mode] ??
+            "Simulation: this is not a real result."}
+      </p>
+      {downloading && (
+        <div className="mt-4 h-1.5 w-full overflow-hidden rounded-full bg-routine-wash">
+          <span className="block h-full rounded-full bg-accent" style={{ width: `${progress * 100}%` }} />
         </div>
-      </div>
+      )}
     </div>
   );
 }

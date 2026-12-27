@@ -1,63 +1,86 @@
 import { useEffect, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import Layout from "../components/Layout.jsx";
 import BodyMap from "../components/BodyMap.jsx";
+import CameraGuide, { cameraAvailable } from "../components/CameraGuide.jsx";
+import { REGIONS } from "../data/bodyRegions.js";
 import AnalysingState from "../components/AnalysingState.jsx";
-import { PIPELINE_STAGES } from "../lib/mockPredict.js";
-import { checkServer, runPrediction, setServerUrl } from "../lib/predict.js";
-import useServerUrl from "../lib/useLive.js";
-import { saveScan } from "../lib/history.js";
+import ServerSettings from "../components/ServerSettings.jsx";
+import SymptomPicker from "../components/SymptomPicker.jsx";
+import { LOCKED } from "../lib/build.js";
+import { getOfferedServer, runPrediction, setServerUrl } from "../lib/predict.js";
+import { preloadModel } from "../lib/onDevice.js";
+import useEngine from "../lib/useLive.js";
+import { keepOriginal, placeSpot, saveScan, useStore } from "../lib/store.js";
+import { BASE } from "../lib/base.js";
 
-const DEFAULT_SERVER = "http://127.0.0.1:7860";
+// Phone photos from the PAD-UFES-20 test split (ISIC_2173198, ISIC_6388655, ISIC_1174207), CC BY,
+// Federal University of Espírito Santo. The model never trained on them.
+const EXAMPLES = [
+  [`${BASE}samples/example_mole.jpg`, "Mole"],
+  [`${BASE}samples/example_melanoma.jpg`, "Melanoma"],
+  [`${BASE}samples/example_carcinoma.jpg`, "Carcinoma"],
+];
+
+function Card({ title, hint, children }) {
+  return (
+    <section className="rounded-2xl border border-line bg-surface p-5">
+      <h2 className="text-base font-semibold">{title}</h2>
+      {hint && <p className="mt-0.5 text-sm text-muted">{hint}</p>}
+      <div className="mt-4">{children}</div>
+    </section>
+  );
+}
 
 export default function Detect() {
   const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const { spots, scans } = useStore();
+  const spot = spots.find((s) => s.id === params.get("spot"));
+  const previous = spot && scans.find((s) => s.spotId === spot.id);
+
   const inputRef = useRef(null);
-  const settingsRef = useRef(null);
-  const urlInputRef = useRef(null);
+  const here = useRef(true); // still on this page?
+  useEffect(() => {
+    here.current = true;
+    return () => {
+      here.current = false;
+    };
+  }, []);
   const [file, setFile] = useState(null);
   const [imageUrl, setImageUrl] = useState(null);
   const [dragging, setDragging] = useState(false);
-  const [stageIndex, setStageIndex] = useState(-1);
-  const [forceLow, setForceLow] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [progress, setProgress] = useState(null);
   const [source, setSource] = useState("phone");
-  const [region, setRegion] = useState(null);
+  const [regionChoice, setRegion] = useState(null);
+  const [aiming, setAiming] = useState(false);
+  const [point, setPoint] = useState(null); // the exact place tapped on the 3D body
+  const [symptoms, setSymptoms] = useState({});
+  const [forceLow, setForceLow] = useState(false);
   const [error, setError] = useState(null);
-  const serverUrl = useServerUrl();
-  const [draftUrl, setDraftUrl] = useState(serverUrl || DEFAULT_SERVER);
-  const [serverState, setServerState] = useState(serverUrl ? "checking" : "none");
-  const [settingsOpen, setSettingsOpen] = useState(!serverUrl);
+  const [offered, setOffered] = useState(getOfferedServer);
+  const { mode, serverUrl } = useEngine();
+  const region = spot?.region ?? regionChoice;
 
+  // Fetch the model while the visitor is still choosing a photo.
   useEffect(() => {
+    if (mode !== "device") return undefined;
     let alive = true;
-    if (!serverUrl) {
-      setServerState("none");
-      return undefined;
-    }
-    setServerState("checking");
-    checkServer(serverUrl).then((ok) => alive && setServerState(ok ? "ok" : "down"));
+    preloadModel(source, (v) => alive && setProgress(v))
+      .then(() => alive && setProgress(1))
+      .catch(() => alive && setProgress(null)); // analysing tries again and reports any problem
     return () => {
       alive = false;
     };
-  }, [serverUrl]);
+  }, [mode, source]);
 
-  useEffect(() => {
-    if (!serverUrl) setDraftUrl((u) => u || DEFAULT_SERVER);
-  }, [serverUrl]);
-
-  function openSettings() {
-    setSettingsOpen(true);
-    setDraftUrl((u) => u || DEFAULT_SERVER);
-    requestAnimationFrame(() => {
-      settingsRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
-      urlInputRef.current?.focus();
-    });
-  }
+  useEffect(() => () => imageUrl && URL.revokeObjectURL(imageUrl), [imageUrl]);
 
   function accept(next) {
     if (!next) return;
     if (!next.type.startsWith("image/")) {
-      setError("That file is not an image. Choose a JPG or PNG.");
+      setError("That file isn't an image. Choose a JPG or PNG.");
       return;
     }
     setError(null);
@@ -65,273 +88,280 @@ export default function Detect() {
     setImageUrl(URL.createObjectURL(next));
   }
 
-  async function analyse() {
-    if (!file) return;
-    setError(null);
-    // The real request runs while the stages play; the last stage waits for it.
-    const request = runPrediction(file, { forceLowConfidence: forceLow, source });
-    request.catch(() => {});
-    for (let i = 0; i < PIPELINE_STAGES.length; i += 1) {
-      setStageIndex(i);
-      await new Promise((r) => setTimeout(r, serverUrl ? 350 : PIPELINE_STAGES[i].ms));
-    }
+  // Paste a screenshot or copied photo anywhere on the page.
+  useEffect(() => {
+    const onPaste = (e) => accept([...(e.clipboardData?.files ?? [])][0]);
+    window.addEventListener("paste", onPaste);
+    return () => window.removeEventListener("paste", onPaste);
+  }, []);
+
+  async function useExample(url) {
     try {
-      const result = await request;
-      result.imageUrl = imageUrl;
-      result.region = region;
-      saveScan(result);
-      navigate(`/result/${result.id}`, { state: { result } });
-    } catch (e) {
-      setStageIndex(-1);
-      setError(
-        `The model server did not answer (${e?.message ?? "unknown error"}). Check the ` +
-          "server address below, or clear it to use the simulation.",
-      );
-      openSettings();
+      const blob = await (await fetch(url)).blob();
+      accept(new File([blob], url.split("/").pop(), { type: blob.type }));
+      setSource("phone");
+    } catch {
+      setError("The example could not be loaded.");
     }
   }
 
-  if (stageIndex >= 0) {
+  async function analyse() {
+    if (!file) return;
+    setError(null);
+    setBusy(true);
+    window.scrollTo(0, 0);
+    try {
+      const [result] = await Promise.all([
+        runPrediction(file, { source, forceLowConfidence: forceLow, onProgress: setProgress }),
+        new Promise((r) => setTimeout(r, 1800)), // long enough to read what is happening
+      ]);
+      Object.assign(result, { region, point: spot?.region ? (spot.point ?? null) : point, symptoms, spotId: spot?.id ?? null });
+      if (!result.photoUrl && !result.cropUrl) result.photoUrl = await toDataUrl(file);
+      await saveScan(result);
+      keepOriginal(result.id, file);
+      if (spot && !spot.region && region) await placeSpot(spot.id, region, point ?? null);
+      if (here.current) navigate(`/result/${result.id}`); // otherwise it waits in Your scans
+    } catch (e) {
+      setBusy(false);
+      setError(
+        mode === "server"
+          ? `The model server did not answer (${e?.message ?? "unknown error"}). Check its address below.`
+          : (e?.message ?? "Something went wrong. Please try again."),
+      );
+    }
+  }
+
+  if (busy) {
     return (
       <Layout>
-        <AnalysingState stageIndex={stageIndex} imageUrl={imageUrl} live={Boolean(serverUrl)} />
+        <AnalysingState imageUrl={imageUrl} progress={mode === "device" ? progress : null} mode={mode} />
       </Layout>
     );
   }
 
-  const status = {
-    ok: ["bg-accent", "Connected to the trained model"],
-    checking: ["bg-muted", "Checking the model server…"],
-    down: ["bg-urgent", "Model server not reachable"],
-    none: ["bg-prompt", "Simulation — no model server"],
-  }[serverState];
-
-  const needsBanner = serverState === "none" || serverState === "down";
-
   return (
-    <Layout>
-      <h1 className="text-3xl font-bold tracking-tight">Check a skin spot</h1>
-      <p className="mt-2 text-base text-muted">One photo of one spot. Results in a few seconds.</p>
+    <Layout wide>
+      <h1 className="text-3xl font-bold tracking-tight">{spot ? `New photo of ${spot.name}` : "Check a skin spot"}</h1>
+      <p className="mt-2 text-base text-muted">
+        {
+          {
+            device: "One photo of one spot. It's checked on this device and never uploaded.",
+            server: `One photo of one spot. It will be sent to ${hostOf(serverUrl)}.`,
+            simulation: "One photo of one spot.",
+          }[mode]
+        }
+      </p>
 
-      {needsBanner && (
-        <div
-          className={`mt-5 flex flex-wrap items-center gap-3 rounded-xl border px-4 py-3 ${
-            serverState === "down"
-              ? "border-urgent/30 bg-urgent-wash text-urgent"
-              : "border-prompt/30 bg-prompt-wash text-prompt"
-          }`}
-          role="status"
-        >
-          <p className="min-w-0 flex-1 text-sm text-ink">
-            {serverState === "down" ? (
-              <>
-                <span className="font-semibold text-urgent">Model server not reachable.</span>{" "}
-                Check the address, or continue in simulation.
-              </>
-            ) : (
-              <>
-                <span className="font-semibold text-prompt">Simulation mode</span> — results are
-                not from the trained model.
-              </>
-            )}
+      {offered && (
+        <div className="mt-5 rounded-xl border border-prompt/30 bg-prompt-wash p-4" role="alert">
+          <p className="font-semibold text-prompt">This link wants to use another model server</p>
+          <p className="mt-1 text-sm">
+            Your photos would be sent to <b className="break-all">{hostOf(offered)}</b>. Only accept if you know who runs it.
           </p>
-          <button
-            type="button"
-            onClick={openSettings}
-            className="flex min-h-11 shrink-0 items-center rounded-md bg-accent px-4 text-sm font-medium text-white hover:bg-accent-dark"
-          >
-            Connect model
-          </button>
-        </div>
-      )}
-
-      {serverState === "ok" && (
-        <p className="mt-4 flex items-center gap-2 text-sm text-accent-dark" role="status">
-          <span aria-hidden="true" className="size-2 rounded-full bg-accent" />
-          Connected to the trained model
-        </p>
-      )}
-
-      <div
-        onDragOver={(e) => {
-          e.preventDefault();
-          setDragging(true);
-        }}
-        onDragLeave={() => setDragging(false)}
-        onDrop={(e) => {
-          e.preventDefault();
-          setDragging(false);
-          accept(e.dataTransfer.files?.[0]);
-        }}
-        className={`mt-6 rounded-2xl border-2 border-dashed p-6 transition-colors sm:p-10 ${
-          dragging ? "border-accent bg-accent-wash" : "border-line bg-surface"
-        }`}
-      >
-        {imageUrl ? (
-          <div className="flex flex-wrap items-center gap-5">
-            <img src={imageUrl} alt="Selected spot" className="size-28 rounded-xl object-cover" />
-            <div className="min-w-0 flex-1">
-              <p className="truncate font-medium">{file.name}</p>
-              <button
-                type="button"
-                onClick={() => inputRef.current?.click()}
-                className="mt-2 text-sm font-medium text-accent-dark hover:underline"
-              >
-                Choose a different photo
-              </button>
-            </div>
-          </div>
-        ) : (
-          <button
-            type="button"
-            onClick={() => inputRef.current?.click()}
-            className="flex w-full flex-col items-center gap-3 text-center"
-          >
-            <span className="flex size-14 items-center justify-center rounded-full bg-accent-wash text-accent-dark">
-              <svg viewBox="0 0 24 24" className="size-7" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
-                <path d="M4 8h3l2-3h6l2 3h3v11H4z" strokeLinejoin="round" />
-                <circle cx="12" cy="13" r="3.5" />
-              </svg>
-            </span>
-            <span className="text-base font-medium">Choose a photo</span>
-            <span className="text-sm text-muted">or drag it here</span>
-          </button>
-        )}
-
-        <input
-          ref={inputRef}
-          type="file"
-          accept="image/*"
-          className="sr-only"
-          onChange={(e) => accept(e.target.files?.[0])}
-        />
-      </div>
-
-      <ul className="mt-4 grid grid-cols-3 gap-2 text-center text-xs text-muted sm:gap-3 sm:text-sm">
-        {["Good light", "Spot fills the frame", "Sharp, no glare"].map((tip) => (
-          <li key={tip} className="flex items-center justify-center gap-1.5 rounded-lg bg-surface px-2 py-2.5">
-            <svg viewBox="0 0 16 16" className="size-4 shrink-0 text-accent" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
-              <path d="M3 8.5l3 3 7-7" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-            {tip}
-          </li>
-        ))}
-      </ul>
-
-      <section className="mt-6 rounded-2xl border border-line bg-surface p-5">
-        <h2 className="text-base font-semibold">Where on the body is it?</h2>
-        <p className="mb-4 text-sm text-muted">Optional. Helps you keep track of each spot, and shows how the model does on that area.</p>
-        <BodyMap value={region} onChange={setRegion} />
-      </section>
-
-      <fieldset className="mt-6">
-        <legend className="mb-2 text-sm font-medium">What kind of photo is it?</legend>
-        <div className="grid grid-cols-2 gap-2 rounded-xl bg-surface p-1 ring-1 ring-line">
-          {[
-            ["phone", "Phone photo", "Taken with a normal camera"],
-            ["dermatoscope", "Dermatoscope image", "Taken through a clinic skin magnifier"],
-          ].map(([value, label, hint]) => (
-            <label
-              key={value}
-              className={`flex cursor-pointer flex-col rounded-lg px-3 py-2.5 text-center transition-colors ${
-                source === value ? "bg-accent-wash text-accent-dark ring-1 ring-accent/40" : "text-muted hover:bg-ground"
-              }`}
+          <div className="mt-3 flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => setOffered("")}
+              className="min-h-11 rounded-md bg-accent px-4 text-sm font-medium text-on-accent hover:bg-accent-dark"
             >
-              <input
-                type="radio"
-                name="source"
-                value={value}
-                checked={source === value}
-                onChange={() => setSource(value)}
-                className="sr-only"
-              />
-              <span className="text-sm font-semibold">{label}</span>
-              <span className="text-xs">{hint}</span>
-            </label>
-          ))}
-        </div>
-      </fieldset>
-
-      {error && (
-        <p className="mt-4 rounded-md border border-urgent/30 bg-urgent-wash px-3 py-2 text-sm text-urgent">
-          {error}
-        </p>
-      )}
-
-      <button
-        type="button"
-        disabled={!file}
-        onClick={analyse}
-        className="mt-6 flex min-h-12 w-full items-center justify-center rounded-lg bg-accent px-6 text-base font-medium text-white transition-colors hover:bg-accent-dark disabled:cursor-not-allowed disabled:bg-line disabled:text-muted sm:w-auto"
-      >
-        Analyse photo
-      </button>
-
-      <details
-        ref={settingsRef}
-        className="group mt-10 border-t border-line pt-4"
-        open={settingsOpen}
-        onToggle={(e) => setSettingsOpen(e.currentTarget.open)}
-      >
-        <summary
-          className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-sm text-muted [&::-webkit-details-marker]:hidden"
-          aria-label={`${status[1]}. Open model server settings`}
-        >
-          <span aria-hidden="true" className={`size-2 rounded-full ${status[0]}`} />
-          {status[1]}
-          <span className="ms-auto text-xs underline">Settings</span>
-        </summary>
-        <form
-          className="mt-2 flex flex-wrap gap-2"
-          onSubmit={(e) => {
-            e.preventDefault();
-            setServerUrl(draftUrl.trim() || DEFAULT_SERVER);
-          }}
-        >
-          <input
-            ref={urlInputRef}
-            type="text"
-            inputMode="url"
-            autoCapitalize="off"
-            spellCheck={false}
-            value={draftUrl}
-            onChange={(e) => setDraftUrl(e.target.value)}
-            placeholder={DEFAULT_SERVER}
-            className="min-h-11 min-w-0 flex-1 rounded-md border border-line bg-surface px-3 font-mono text-sm"
-            aria-label="Model server address"
-          />
-          <button
-            type="submit"
-            className="min-h-11 rounded-md border border-line bg-surface px-4 text-sm font-medium transition-colors hover:bg-ground"
-          >
-            Connect
-          </button>
-          {serverUrl && (
+              No, keep photos here
+            </button>
             <button
               type="button"
               onClick={() => {
-                setDraftUrl(DEFAULT_SERVER);
-                setServerUrl("");
-                setSettingsOpen(true);
+                setServerUrl(offered);
+                setOffered("");
               }}
-              className="min-h-11 rounded-md px-3 text-sm text-muted underline"
+              className="min-h-11 rounded-md border border-line px-4 text-sm font-medium hover:bg-ground"
             >
-              Use simulation
+              Use that server
+            </button>
+          </div>
+        </div>
+      )}
+
+      {mode === "simulation" && (
+        <p className="mt-5 rounded-xl border border-prompt/30 bg-prompt-wash px-4 py-3 text-sm" role="status">
+          <span className="font-semibold text-prompt">Simulation.</span> This copy of the site has no trained model, so results are made up.
+        </p>
+      )}
+
+      <div className="mt-6 grid items-start gap-5 lg:grid-cols-2">
+        <div className="lg:sticky lg:top-20">
+          <div
+            onDragOver={(e) => {
+              e.preventDefault();
+              setDragging(true);
+            }}
+            onDragLeave={() => setDragging(false)}
+            onDrop={(e) => {
+              e.preventDefault();
+              setDragging(false);
+              accept(e.dataTransfer.files?.[0]);
+            }}
+            className={`overflow-hidden rounded-2xl border-2 transition-colors ${
+              dragging ? "border-accent bg-accent-wash" : imageUrl ? "border-line bg-surface" : "border-dashed border-line bg-surface"
+            }`}
+          >
+            <button type="button" onClick={() => inputRef.current?.click()} className="block w-full text-center">
+              {imageUrl ? (
+                <>
+                  <img src={imageUrl} alt="The photo you chose" className="max-h-96 w-full object-contain" />
+                  <span className="flex min-h-11 items-center justify-center border-t border-line text-sm font-medium text-accent-dark">
+                    Choose a different photo
+                  </span>
+                </>
+              ) : (
+                <span className="flex flex-col items-center gap-3 px-6 py-14">
+                  <span className="flex size-14 items-center justify-center rounded-full bg-accent-wash text-accent-dark">
+                    <svg viewBox="0 0 24 24" className="size-7" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
+                      <path d="M4 8h3l2-3h6l2 3h3v11H4z" strokeLinejoin="round" />
+                      <circle cx="12" cy="13" r="3.5" />
+                    </svg>
+                  </span>
+                  <span className="text-base font-medium">Take or choose a photo</span>
+                  <span className="text-sm text-muted">Good light, in focus, with skin showing all round the spot</span>
+                </span>
+              )}
+            </button>
+          </div>
+          <input
+            ref={inputRef}
+            type="file"
+            accept="image/*"
+            className="sr-only"
+            tabIndex={-1}
+            aria-label="Photo of the spot"
+            onChange={(e) => {
+              accept(e.target.files?.[0]);
+              e.target.value = ""; // so choosing the same file again still counts
+            }}
+          />
+
+          {cameraAvailable() && (
+            <button type="button" onClick={() => setAiming(true)} className="mt-3 flex min-h-12 w-full items-center justify-center rounded-lg border border-accent/40 bg-accent-wash px-5 font-semibold text-accent-dark hover:border-accent">
+              {imageUrl ? "Take another with the camera guide" : "Use the camera guide"}
             </button>
           )}
-        </form>
-        {!serverUrl && (
-          <label className="mt-3 flex min-h-11 items-center gap-2 text-sm text-muted">
-            <input
-              type="checkbox"
-              checked={forceLow}
-              onChange={(e) => setForceLow(e.target.checked)}
-              className="size-4 accent-[#0f766e]"
+          {aiming && (
+            <CameraGuide
+              previous={previous ? (previous.photoUrl ?? previous.cropUrl) : null}
+              onClose={() => setAiming(false)}
+              onPhoto={(photo) => {
+                setAiming(false);
+                accept(photo);
+              }}
             />
-            Simulation: force a low-confidence result
-          </label>
-        )}
-      </details>
+          )}
+
+          {!imageUrl && !spot && (
+            <div className="mt-3 flex flex-wrap items-center gap-2 text-sm text-muted">
+              No photo to hand? Try an example:
+              {EXAMPLES.map(([url, label]) => (
+                <button
+                  key={url}
+                  type="button"
+                  onClick={() => useExample(url)}
+                  className="flex min-h-11 items-center gap-2 rounded-full border border-line py-1 pe-4 ps-1.5 font-medium text-ink hover:bg-surface"
+                >
+                  <img src={url} alt="" className="size-8 rounded-full object-cover" />
+                  {label}
+                </button>
+              ))}
+            </div>
+          )}
+
+          {previous && !imageUrl && (
+            <div className="mt-3 flex items-center gap-3 text-sm text-muted">
+              <img src={previous.photoUrl ?? previous.cropUrl} alt="Your last photo of this spot" className="size-20 rounded-lg object-cover" />
+              Match your last photo: same distance, same angle, same light. It makes changes easier to see.
+            </div>
+          )}
+
+          {error && (
+            <p role="alert" className="mt-4 rounded-md border border-urgent/30 bg-urgent-wash px-3 py-2 text-sm text-urgent">
+              {error}
+            </p>
+          )}
+
+          <button
+            type="button"
+            disabled={!file || !mode}
+            onClick={analyse}
+            className="mt-4 hidden min-h-12 w-full items-center justify-center rounded-lg bg-accent px-6 text-base font-semibold text-on-accent transition-colors hover:bg-accent-dark disabled:cursor-not-allowed disabled:bg-line disabled:text-muted lg:flex"
+          >
+            Check this photo
+          </button>
+        </div>
+
+        <div className="flex flex-col gap-5">
+          <Card title="Have you noticed anything?" hint="Optional. Growing, changing, bleeding or painful spots need a doctor whatever the photo shows.">
+            <SymptomPicker value={symptoms} onChange={setSymptoms} />
+          </Card>
+
+          {spot?.region ? (
+            <Card title="Where it is">
+              <p className="text-sm text-muted">{REGIONS[spot.region]?.label}</p>
+            </Card>
+          ) : (
+            <Card title="Where on the body is it?" hint="Optional. Helps you find this spot again later.">
+              <BodyMap value={region} point={point} onChange={(id, at) => { setRegion(id); setPoint(at); }} />
+            </Card>
+          )}
+
+          <fieldset>
+            <legend className="mb-2 text-sm font-medium">What took the photo?</legend>
+            <div className="grid grid-cols-2 gap-1 rounded-xl bg-surface p-1 ring-1 ring-line">
+              {[
+                ["phone", "A phone or camera"],
+                ["dermatoscope", "A clinic skin magnifier"],
+              ].map(([value, label]) => (
+                <label
+                  key={value}
+                  className={`flex min-h-11 cursor-pointer items-center justify-center rounded-lg px-3 text-center text-sm font-medium has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent ${
+                    source === value ? "bg-accent-wash text-accent-dark ring-1 ring-accent/40" : "text-muted hover:bg-ground"
+                  }`}
+                >
+                  <input type="radio" name="source" value={value} checked={source === value} onChange={() => setSource(value)} className="sr-only" />
+                  {label}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+
+          {!LOCKED && <ServerSettings mode={mode} serverUrl={serverUrl} forceLow={forceLow} onForceLow={setForceLow} />}
+        </div>
+      </div>
+
+      {file && (
+        <div className="sticky bottom-0 -mx-4 mt-6 border-t border-line bg-ground/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6 lg:hidden">
+          <button
+            type="button"
+            disabled={!mode}
+            onClick={analyse}
+            className="flex min-h-12 w-full items-center justify-center rounded-lg bg-accent px-6 text-base font-semibold text-on-accent hover:bg-accent-dark"
+          >
+            Check this photo
+          </button>
+        </div>
+      )}
     </Layout>
   );
+}
+
+function hostOf(url) {
+  try {
+    return new URL(url).host;
+  } catch {
+    return url;
+  }
+}
+
+function toDataUrl(file) {
+  return new Promise((resolve) => {
+    const r = new FileReader();
+    r.onload = () => resolve(r.result);
+    r.onerror = () => resolve(null);
+    r.readAsDataURL(file);
+  });
 }

@@ -1,0 +1,18 @@
+{
+  "what": "Browser vs Python, written by tools/parity/run.js",
+  "date": "2026-12-26",
+  "photos": 453,
+  "sameTopType": 453,
+  "sameVerdict": 453,
+  "maxProbDiff": 0.01414,
+  "report": {
+    "phone test photo": {"photos": 333, "sameTopType": 333, "sameVerdict": 333, "sameFiveClosest": 333, "closestShared": 1, "medianProbDiff": 0.00097, "maxProbDiff": 0.00645, "medianMs": 54},
+    "dermatoscope test photo": {"photos": 100, "sameTopType": 100, "sameVerdict": 100, "medianProbDiff": 0.00124, "maxProbDiff": 0.01414, "medianMs": 42},
+    "sideways": {"photos": 5, "sameTopType": 5, "sameVerdict": 5, "sameFiveClosest": 5, "closestShared": 1, "medianProbDiff": 0.00126, "maxProbDiff": 0.0016, "medianMs": 50},
+    "12mp": {"photos": 5, "sameTopType": 5, "sameVerdict": 5, "sameFiveClosest": 5, "closestShared": 1, "medianProbDiff": 0.00082, "maxProbDiff": 0.00189, "medianMs": 152},
+    "png": {"photos": 5, "sameTopType": 5, "sameVerdict": 5, "sameFiveClosest": 5, "closestShared": 1, "medianProbDiff": 0.00113, "maxProbDiff": 0.00168, "medianMs": 51},
+    "wide": {"photos": 5, "sameTopType": 5, "sameVerdict": 5, "sameFiveClosest": 5, "closestShared": 1, "medianProbDiff": 0.00182, "maxProbDiff": 0.00202, "medianMs": 45}
+  },
+  "worst": [],
+  "seconds": 61
+}

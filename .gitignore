@@ -3,3 +3,6 @@ dist/
 .DS_Store
 *.local
 .vercel
+
+# Model weights: made by medai backend/src/eval/export_browser.py (see README)
+public/models/*.onnx

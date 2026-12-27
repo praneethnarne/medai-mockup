@@ -1,4 +1,4 @@
-export default function Logo({ className = "" }) {
+export default function Logo({ className = "", compact = false }) {
   return (
     <span className={`inline-flex items-center gap-2 ${className}`}>
       <svg
@@ -13,7 +13,7 @@ export default function Logo({ className = "" }) {
         <circle cx="12" cy="12" r="3.5" />
         <path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21" strokeLinecap="round" />
       </svg>
-      <span className="text-lg font-bold tracking-tight">SpotScope</span>
+      <span className={`text-lg font-bold tracking-tight ${compact ? "sr-only sm:not-sr-only" : ""}`}>SpotScope</span>
     </span>
   );
 }

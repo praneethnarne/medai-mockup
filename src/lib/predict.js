@@ -1,34 +1,29 @@
-// The seam between the interface and inference.
+// The seam between the interface and inference. Three sources, best available first:
 //
-// With a model server configured, runPrediction() sends the photo to the real SpotScope
-// model (the Gradio app in praneethnarne/medai, endpoint /predict_json) and returns
-// what it measured. With no server configured it falls back to the simulation in
-// mockPredict.js, and every screen says so.
+//   server      a SpotScope model server the visitor connected (Gradio app in praneethnarne/medai)
+//   device      the same trained model running in this browser (lib/onDevice.js); nothing uploaded
+//   simulation  made-up results, only when this copy of the site has no model files
 //
-// The server address is set on the scan page, or with ?api=<url> on any page; it is
-// remembered in this browser only.
+// Every screen says which one produced the result.
 
-import { Client } from "@gradio/client";
 import { runPrediction as runSimulated } from "./mockPredict.js";
+import { BUILD, LOCKED } from "./build.js";
+import { onDeviceAvailable, predictOnDevice } from "./onDevice.js";
 
 const KEY = "medai.api";
+const LOCAL = /^(localhost|127\.|0\.0\.0\.0|\[::1\]|192\.168\.|10\.)/;
 
 function clean(url) {
   const u = (url ?? "").trim();
   if (!u) return "";
   const bare = u.replace(/\/+$/, "");
   if (/^https?:\/\//i.test(bare)) return bare;
-  return /^(localhost|127\.|0\.0\.0\.0|192\.168\.|10\.)/.test(bare) ? `http://${bare}` : `https://${bare}`;
+  return LOCAL.test(bare) ? `http://${bare}` : `https://${bare}`;
 }
 
-// ?api=... in the address bar wins, then what was saved, then the build-time default.
 export function getServerUrl() {
+  if (LOCKED) return "";
   try {
-    const fromQuery = new URLSearchParams(window.location.search).get("api");
-    if (fromQuery) {
-      localStorage.setItem(KEY, clean(fromQuery));
-      return clean(fromQuery);
-    }
     const saved = localStorage.getItem(KEY);
     if (saved) return saved;
   } catch {
@@ -37,25 +32,40 @@ export function getServerUrl() {
   return clean(import.meta.env.VITE_MEDAI_API ?? "");
 }
 
+// A link can carry ?api=<server>. Following a link must not quietly send someone's skin photos
+// to a server they have never heard of, so the address is only offered: the visitor accepts it.
+export function getOfferedServer() {
+  if (LOCKED) return "";
+  try {
+    const url = clean(new URLSearchParams(window.location.search).get("api"));
+    return url && url !== getServerUrl() && URL.canParse(url) ? url : "";
+  } catch {
+    return "";
+  }
+}
+
 export function setServerUrl(url) {
   try {
     if (url) localStorage.setItem(KEY, clean(url));
     else localStorage.removeItem(KEY);
   } catch {
-    // ignore: the value still applies for this page
+    // ignore: nothing to remember it in
   }
   window.dispatchEvent(new Event("medai-api-changed"));
 }
 
-export function isLive() {
-  return Boolean(getServerUrl());
+export async function getMode() {
+  if (getServerUrl()) return "server";
+  return (await onDeviceAvailable()) ? "device" : "simulation";
 }
 
 let cached = { url: null, client: null };
 
 async function client(url) {
   if (cached.url !== url || !cached.client) {
-    cached = { url, client: await Client.connect(url) };
+    const { Client } = await import("@gradio/client"); // large, and only needed with a server
+    // Left on, it keeps its own copy of every photo and result, out of reach of "Delete everything".
+    cached = { url, client: await Client.connect(url, { record_history: false }) };
   }
   return cached.client;
 }
@@ -75,20 +85,26 @@ export async function checkServer(url = getServerUrl()) {
 
 /**
  * @param {File} file
- * @param {{ forceLowConfidence?: boolean, source?: "phone" | "dermatoscope" }} [options]
- *   forceLowConfidence: simulation only. source: which trained model answers -- the
- *   phone-photo model (/predict_json) or the dermatoscope model (/predict_json_derm).
+ * @param {{ forceLowConfidence?: boolean, source?: "phone" | "dermatoscope", onProgress?: (v: number) => void }} [options]
+ *   source: which trained model answers, the phone-photo or the dermatoscope one.
+ *   forceLowConfidence: simulation only.
  */
 export async function runPrediction(file, options = {}) {
-  const url = getServerUrl();
-  if (!url) {
+  const source = options.source ?? "phone";
+  const mode = await getMode();
+  let result;
+  if (mode === "device") {
+    result = await predictOnDevice(file, options);
+  } else if (mode === "server") {
+    const url = getServerUrl();
+    const c = await client(url);
+    const res = await c.predict(source === "dermatoscope" ? "/predict_json_derm" : "/predict_json", [file]);
+    const data = res?.data?.[0];
+    if (!data || data.error) throw new Error(data?.error ?? "The model server returned nothing.");
+    result = { ...data, server: url };
+  } else {
     const sim = await runSimulated(file, options);
-    return { ...sim, status: sim.lowConfidence ? "unsure" : "answer", threshold: 0.6 };
+    result = { ...sim, status: sim.lowConfidence ? "unsure" : "answer", threshold: 0.6 };
   }
-  const c = await client(url);
-  const endpoint = options.source === "dermatoscope" ? "/predict_json_derm" : "/predict_json";
-  const res = await c.predict(endpoint, [file]);
-  const data = res?.data?.[0];
-  if (!data || data.error) throw new Error(data?.error ?? "The model server returned nothing.");
-  return { ...data, createdAt: new Date().toISOString(), server: url };
+  return { ...result, mode, source, site: BUILD, createdAt: new Date().toISOString() };
 }
