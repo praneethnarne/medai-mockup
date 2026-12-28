@@ -130,6 +130,7 @@ asks first. The published site has this turned off.
 
 - There are no accounts. The old sign-in and sign-up addresses go to the front page.
 - The camera's photo is only the middle 58% of the camera's picture, so that small spots don't end up too small. Someone who fills the whole circle with a spot instead of the small ring gets the view called "x0.55" in `tools/distance/result.json`: on 308 validation photos, 1 of 136 cancers and 3 of 99 pre-cancers were called harmless there (none in the photos as taken), and 34 instead of 44 of 73 harmless spots.
+- On 4,115 photos from other clinics (MILK10k) the phone model does much worse than on its own source: the accuracy page gives the figures (medai `results/eval/pad_ft_effb0_phoneaug__second_look_bars.json`, commit 99159a4). They come from Python with the site's two rules for "harmless", not from the browser.
 - The camera opens on a real phone. Its advice on distance was learned from photos made to look nearer or further, not from real distances: it misses more than half of the photos that are too close and some that are too far, and about 1 in 20 good views is told to move (`tools/distance/result.json`).
 - "Move closer" appears more often on darker skin: on 28.5% of SCIN photos of skin types V-VI and 21.8% of types I-II. Seen from nearer, 38.0% and 21.6% of those still get it (medai `results/eval/far_check_by_tone.json`), so it only advises. The blur, brightness and "too close" limits show no such gap.
 - On a first visit the shutter also waits for the model to download, for 8 seconds at most.

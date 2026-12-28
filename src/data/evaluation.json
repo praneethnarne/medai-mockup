@@ -141,6 +141,25 @@
     "calledHarmless": 17,
     "saidSo": 14
   },
+  "otherClinics": {
+    "commit": "99159a4",
+    "n": 4115,
+    "cancers": {
+      "n": 2900,
+      "harmless": 172,
+      "unsure": 902
+    },
+    "melanomas": {
+      "n": 360,
+      "harmless": 111,
+      "unsure": 119
+    },
+    "benign": {
+      "n": 1117,
+      "harmless": 513,
+      "unsure": 334
+    }
+  },
   "biopsied": {
     "n": 198,
     "cancers": 163,

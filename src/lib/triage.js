@@ -59,7 +59,7 @@ const weaklyHarmless = (r) => Boolean(r.triage) && barFor(r) > (r.threshold ?? 0
 /**
  * The whole photo looks harmless, but its middle, seen as if from nearer, does not. From too far away the
  * model can overlook cancers: with a photo shrunk to half into plain skin, 22 of 136 were called harmless,
- * 6 with this rule; as taken, 3 and 0. It also turns down 9 of 53 rightly harmless answers. How much is lost
+ * 6 with this rule; as taken, 3 and 1 (0 in the tool's table: one photo flips when the cut moves by a pixel). It also turns down 9 of 53 rightly harmless answers. How much is lost
  * depends on how distance is imitated (validation photos, tools/distance/result.json).
  */
 export const middleDisagrees = (r) => r.middleRisk >= 0.5 && topRisk(r) === "benign" && RISK_OF_TYPE[r.predicted] === "benign";

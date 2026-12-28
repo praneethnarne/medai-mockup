@@ -10,6 +10,7 @@ const mean = (a) => a.reduce((s, v) => s + v, 0) / a.length;
 const p = e.phone;
 const bar = e.harmlessBar;
 const b = e.biopsied;
+const o = e.otherClinics;
 
 const kind = (type) => {
   const t = e.cancerTypes.find((c) => c.type === type);
@@ -25,8 +26,11 @@ export default function About() {
     <Layout>
       <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">How accurate is it?</h1>
       <p className="mt-3 max-w-2xl text-lg text-muted">
-        On {p.n} phone photos it had never seen, it picked the right risk group {pct(p.accuracy)} of the time. It called {missed} of {cancers} cancers
+        On {p.n} new phone photos from the same source it learned from, it picked the right risk group {pct(p.accuracy)} of the time. It called {missed} of {cancers} cancers
         harmless. That is why it can't replace a doctor.
+      </p>
+      <p className="mt-3 max-w-2xl text-lg font-medium">
+        On photos from other clinics it does worse: it called {o.melanomas.harmless} of {o.melanomas.n} melanomas harmless.
       </p>
       <div className="mt-2 flex flex-wrap gap-x-8">
         <Link to="/inside" className="inline-flex min-h-11 items-center font-medium text-accent-dark hover:underline">See how it works, step by step in 3D</Link>
@@ -71,8 +75,12 @@ export default function About() {
         </Section>
 
         <Section title="It can miss a melanoma">
+          <p className="mb-3 max-w-2xl">
+            On {o.n.toLocaleString()} close-up photos from other clinics, with the rules above, it called {o.melanomas.harmless} of {o.melanomas.n} melanomas harmless and wasn't sure about{" "}
+            {o.melanomas.unsure}. Of all {o.cancers.n.toLocaleString()} cancers it called {o.cancers.harmless} harmless. Nearly all those spots had looked suspicious enough for a biopsy, so they are harder than everyday ones.
+          </p>
           <p className="max-w-2xl text-muted">
-            It flagged {kind("basal_cell_carcinoma")} basal cell carcinomas, {kind("squamous_cell_carcinoma")} squamous cell carcinomas and {kind("melanoma")} melanomas.
+            On photos from its own source it flagged {kind("basal_cell_carcinoma")} basal cell carcinomas, {kind("squamous_cell_carcinoma")} squamous cell carcinomas and {kind("melanoma")} melanomas.
             But {melanomas.n} melanomas are too few to judge by. Five test models trained the same way called {e.melanomaFolds.calledHarmless} of {e.melanomaFolds.n} melanomas harmless, {e.melanomaFolds.saidSo} of them without saying they were unsure (counted before the stricter rule above). A mole that is new, changing or unlike your others needs a doctor, whatever this says.
           </p>
         </Section>
@@ -115,7 +123,7 @@ export default function About() {
         <Section title="Where the photos came from">
           <p className="max-w-2xl text-sm text-muted">
             Phone photos, including the examples on this site: PAD-UFES-20, Federal University of Espírito Santo (CC BY). Dermatoscope
-            photos: HAM10000 (CC BY-NC). The example photos were resized, and the front page adds the model's heatmap.
+            photos: HAM10000 (CC BY-NC). Photos from other clinics, used only to test: MILK10k (CC BY-NC). The example photos were resized, and the front page adds the model's heatmap.
           </p>
         </Section>
       </div>

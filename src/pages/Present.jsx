@@ -144,7 +144,7 @@ function Results() {
     <div className="grid w-full items-center gap-10 lg:grid-cols-[1fr_1.3fr] lg:gap-16">
       <div>
         <h1 className={H}>{called("malignant")} of {cancers} cancers caught</h1>
-        <p className={`mt-6 ${P}`}>On {p.n} phone photos it had never seen, it named the right risk group {pct(p.accuracy)} of the time.</p>
+        <p className={`mt-6 ${P}`}>On {p.n} new phone photos from the same source it learned from, it named the right risk group {pct(p.accuracy)} of the time.</p>
         <p className="mt-6 text-2xl font-bold text-ink sm:text-3xl">It called {called("benign")} cancers harmless.</p>
         <p className={`mt-2 ${P}`}>That is why it can't replace a doctor.</p>
       </div>
@@ -168,7 +168,7 @@ function Weak() {
         <div className="flex flex-col gap-8">
           <div>
             <h2 className="text-2xl font-bold sm:text-3xl">It can miss a melanoma</h2>
-            <p className="mt-3 text-xl text-muted">It flagged {melanoma.flagged} of {melanoma.n} in the test. But five models trained the same way called {e.melanomaFolds.calledHarmless} of {e.melanomaFolds.n} melanomas harmless.</p>
+            <p className="mt-3 text-xl text-muted">It flagged {melanoma.flagged} of {melanoma.n} in the test. But on photos from other clinics it called {e.otherClinics.melanomas.harmless} of {e.otherClinics.melanomas.n} melanomas harmless. Nearly all those spots had been biopsied, so they are harder.</p>
           </div>
           <div>
             <h2 className="text-2xl font-bold sm:text-3xl">A second photo can change the answer</h2>
