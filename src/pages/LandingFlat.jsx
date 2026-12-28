@@ -33,8 +33,8 @@ const cancerRow = confusion[groups.indexOf("malignant")];
 const cancers = cancerRow.reduce((a, b) => a + b, 0);
 const called = (group) => cancerRow[groups.indexOf(group)];
 export const FACTS = [
-  [`${called("malignant")} of ${cancers}`, `skin cancers called cancer, in a test on ${n} phone photos it had never seen.`],
-  [`${called("benign")} of ${cancers}`, "skin cancers called harmless in the same test. That is why it can't replace a doctor."],
+  [`${called("malignant")} of ${cancers}`, `skin cancers called cancer, in a test on ${n} new phone photos from the same source it learned from.`],
+  [`${called("benign")} of ${cancers}`, `skin cancers called harmless in the same test. On photos from other clinics it called ${evaluation.otherClinics.melanomas.harmless} of ${evaluation.otherClinics.melanomas.n} melanomas harmless. It can't replace a doctor.`],
   ["0 uploads", "The model runs in your browser, so your photo stays with you. After your first check it works offline too.", "device"],
 ];
 

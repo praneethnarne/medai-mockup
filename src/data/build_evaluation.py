@@ -2,7 +2,7 @@
 
     python src/data/build_evaluation.py <medai checkout>
 """
-import json, pathlib, sys
+import json, pathlib, subprocess, sys
 
 ev = pathlib.Path(sys.argv[1]) / "results/eval"
 load = lambda n: json.loads((ev / n).read_text())  # noqa: E731
@@ -17,6 +17,10 @@ sisters = load("pad_cv_effb0_pooled__by_type.json")["by_type"]["melanoma"]  # ev
 how = load(f"{run}__pad_ufes_20_test__subgroups.json")["slices"]["diagnosis_method"]["histopathology"]
 h = load(f"{run}__harmless_bar.json")  # the site's rule: "harmless" needs a higher score than other answers
 now = h["test"][f"{h['bar']:.2f}"]
+# Photos from other clinics (MILK10k), under the site's whole rule. Pinned: the file is on a branch, not yet on medai's main.
+COMMIT = "99159a4"
+m = json.loads(subprocess.check_output(["git", "-C", sys.argv[1], "show", f"{COMMIT}:results/eval/{run}__second_look_bars.json"]))["milk10k_train"]
+m_now = m["bars"][str(h["bar"])]
 settings = {"clinic": load(f"{run}__wrong_setting.json"), "phone": load("ham_effb0_colab__wrong_setting.json")}
 folds = [load(f"pad_cv_effb0_f{k}__pad_cv_f{k}_test__triage.json") for k in range(5)]
 out = {
@@ -39,6 +43,8 @@ out = {
         for name, rows in (("validation", h["val"]), ("test", h["test"]))}},
     "cancerTypes": [{"type": k, "n": v["n"], "flagged": v["called"]["malignant"]} for k, v in kinds.items() if v["group"] == "malignant"],
     "melanomaFolds": {"n": sisters["n"], "calledHarmless": sisters["called"]["benign"], "saidSo": sisters["answered_harmless"]},
+    "otherClinics": {"commit": COMMIT, "n": m["n"], **{k: {"n": v["harmless_with_second_look"]["n"], "harmless": v["harmless_with_second_look"]["count"],
+                     "unsure": v["outcomes_with_second_look"]["unsure"]["count"]} for k, v in m_now.items()}},
     # Which test answers came from a biopsy. The rest were diagnosed by experts from the photo.
     "biopsied": {"n": how["n"], "cancers": how["n_malignant"], "preCancers": how["class_support"]["indeterminate"],
                  "preCancersCalled": dict(zip(t["class_names"], how["confusion_matrix"][1]))},
