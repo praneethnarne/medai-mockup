@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { centreSquare, frameHint } from "../src/lib/framing.js";
+import { frameHint, framing } from "../src/lib/framing.js";
 
 const S = 224;
 const picture = (at) => Uint8ClampedArray.from({ length: S * S * 4 }, (_, i) => (i % 4 === 3 ? 255 : at((i >> 2) % S, (i >> 2) / S | 0)));
@@ -14,7 +14,14 @@ test("hints name the problem, light before focus", () => {
   assert.equal(frameHint(picture(checks(100, 180)), S, S).ok, true);
 });
 
-test("the saved photo is the centred square", () => {
-  assert.deepEqual(centreSquare(1920, 1080), { side: 1080, x: 420, y: 0 });
-  assert.deepEqual(centreSquare(1080, 1920), { side: 1080, x: 0, y: 420 });
+test("the photo is cut to the circle, whatever the camera's shape", () => {
+  for (const [w, h] of [[1920, 1440], [1440, 1920], [1280, 720], [640, 480], [320, 240]]) {
+    const { side, x, y, zoom, circle } = framing(w, h);
+    const whole = Math.min(w, h);
+    assert.ok(Math.abs((whole / zoom) * circle - side) < 1e-6); // the circle on the screen holds exactly what is kept
+    assert.ok(circle <= 1 && zoom >= 1);
+    assert.ok(Math.abs(x + side / 2 - w / 2) <= 0.5 && Math.abs(y + side / 2 - h / 2) <= 0.5);
+    assert.ok(side >= Math.min(448, whole)); // enough pixels, however small the camera
+  }
+  assert.equal(framing(1920, 1440).side, 835);
 });
