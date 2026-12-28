@@ -79,7 +79,7 @@ async function main(root, site) {
         const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.95));const d=new DataTransfer();d.items.add(new File([b],'far.jpg',{type:'image/jpeg'}));
         const f=document.querySelector('input[type=file]:not([capture])');f.files=d.files;f.dispatchEvent(new Event('change',{bubbles:true}));
         for(let n=0;n<100;n++){const go=[...document.querySelectorAll('button')].find(b=>b.innerText.includes('Check this photo')&&b.offsetParent&&!b.disabled);if(go){go.click();break}await z(100)}
-        for(let n=0;n<450&&!location.pathname.includes('/result/');n++)await z(100);await z(800);return document.querySelector('main').innerText.replace(/\\s+/g,' ').slice(0,420)`);
+        for(let n=0;n<450&&!(location.pathname.includes('/result/')&&!/Checking your photo|Getting the model/.test(document.querySelector('main')?.innerText??'Checking your photo'));n++)await z(100);await z(800);return document.querySelector('main').innerText.replace(/\\s+/g,' ').slice(0,420)`);
     }
     check("a melanoma from too far away is not called harmless", /No answer|Melanoma|cancer/i.test(told.melanoma) && !/Ordinary mole|harmless growth/i.test(told.melanoma.slice(0, 120)), told.melanoma.slice(60, 260));
     check("an ordinary mole still gets its answer", /mole/i.test(told.mole) && !/No answer/i.test(told.mole), told.mole.slice(60, 160));
@@ -148,8 +148,10 @@ async function films(root, folder) {
   try {
     await page.visit(`${root}detect`);
     const made = await page.run(`const i=new Image();i.src='${BASE}samples/example_mole.jpg';await i.decode();
-      const S=640,k=Math.min(i.width,i.height),out={};
-      const film=(name,draw)=>{const c=document.createElement('canvas');c.width=c.height=S;const x=c.getContext('2d');draw(x);out[name]=c.toDataURL('image/jpeg',.92).split(',')[1]};
+      const S=448,k=Math.min(i.width,i.height),out={};
+      const film=(name,draw)=>{const c=document.createElement('canvas');c.width=c.height=S;draw(c.getContext('2d'));
+        const f=document.createElement('canvas');f.width=f.height=640;const y=f.getContext('2d');y.drawImage(c,0,0,640,640);y.drawImage(c,(640-S)/2,(640-S)/2); // the camera keeps this middle part
+        out[name]=f.toDataURL('image/jpeg',.92).split(',')[1]};
       const put=(x,at,s)=>x.drawImage(i,(i.width-k)/2,(i.height-k)/2,k,k,at,at,s,s);
       film('good',x=>put(x,0,S));
       film('dark',x=>{put(x,0,S);x.fillStyle='rgba(0,0,0,.75)';x.fillRect(0,0,S,S)});
@@ -157,6 +159,8 @@ async function films(root, folder) {
       film('far',x=>{put(x,0,S);const [r,g,b]=x.getImageData(8,8,1,1).data;const p=x.createImageData(S,S);
         let n=7;for(let q=0;q<S*S;q++){n=n*16807%2147483647;const v=(n/2147483647-.5)*14+Math.sin(q%S/170)*12+Math.cos((q/S|0)/140)*10;p.data.set([r+v,g+v,b+v,255],q*4)}x.putImageData(p,0,0);
         put(x,S*.35,S*.3)});
+      {const c=document.createElement('canvas');c.width=960;c.height=720;const x=c.getContext('2d'),p=x.createImageData(960,720);
+        for(let q=0;q<960*720;q++){const u=q%960,v=q/960|0;p.data.set([u/960*255,v/720*255,((u>>3)+(v>>3))%2*255,255],q*4)}x.putImageData(p,0,0);out.map=c.toDataURL('image/jpeg',.98).split(',')[1]} // every place has its own red and green
       return out`);
     return Object.fromEntries(Object.entries(made).map(([name, jpeg]) => {
       const at = path.join(folder, `${name}.mjpeg`);
@@ -204,6 +208,20 @@ async function camera(root) {
           check("after a while the photo can be taken anyway", Boolean(anyway && (await taken(page))));
         });
       })(),
+      phone(feed("map"), async (page) => {
+        // The camera's picture just inside the circle's four outermost points, and the photo's four edges, must have the same
+        // colours. In this film every place has its own red and green: 1 step of either is about 3 pixels.
+        const strips = (l, t, r, b) => `[[${l},${t},16,${b}-${t},0],[${l},${t},${r}-${l},16,1],[${r}-16,${t},16,${b}-${t},0],[${l},${b}-16,${r}-${l},16,1]].map(([l,t,w,h,ch])=>{const d=x.getImageData(l,t,w,h).data;let n=0;for(let q=ch;q<d.length;q+=4)n+=d[q];return n/(d.length/4)})`;
+        const circle = await page.until(`const v=document.querySelector('dialog video'),c=document.querySelector('[data-photo]');if(!${button("Take photo")}||!v?.videoWidth)return;
+          const a=v.getBoundingClientRect(),o=c.getBoundingClientRect(),k=a.height/v.videoHeight,left=a.left+(a.width-v.videoWidth*k)/2;
+          const e=document.createElement('canvas');e.width=v.videoWidth;e.height=v.videoHeight;const x=e.getContext('2d');x.drawImage(v,0,0);
+          const [l,t,r,b]=[(o.left-left)/k,(o.top-a.top)/k,(o.right-left)/k,(o.bottom-a.top)/k].map(Math.round);return ${strips("l", "t", "r", "b")}`, 30_000);
+        await page.until(`return [...document.querySelectorAll('button')].some(b=>/^Take (photo|it)/.test(b.innerText)&&!b.disabled&&(b.click(),1))`, 30_000);
+        await taken(page);
+        const photo = await page.run(`const i=document.querySelector('img[alt="The photo you chose"]'),e=document.createElement('canvas'),s=e.width=e.height=i.naturalWidth,x=e.getContext('2d');x.drawImage(i,0,0);return ${strips(0, 0, "s", "s")}`);
+        const show = (v) => v?.map(Math.round).join(" ");
+        check("the photo ends where the circle ends", Boolean(circle && photo?.every((v, i) => Math.abs(v - circle[i]) < 3)), `circle ${show(circle)}, photo ${show(photo)}`);
+      }),
       phone([], async (page) => {
         const why = await page.until("return document.querySelector('dialog [role=alert]')?.innerText");
         const app = await page.run(`let hit=false;document.querySelector('input[capture]').addEventListener('click',()=>{hit=!document.querySelector('dialog[open]')});${button("Open the camera app")}?.click();return hit`);

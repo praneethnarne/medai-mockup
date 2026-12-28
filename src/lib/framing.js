@@ -1,17 +1,17 @@
 import { photoQuality } from "./engine/image.js";
 
 // The spot covers a median 27% of the PAD-UFES-20 test photos (medai results/eval/
-// seg_effb0__pad_ufes_20_test__mask_stats.json): a circle 58% as wide as the picture. Too close is
+// seg_effb0__pad_ufes_20_test__mask_stats.json): a ring 58% as wide as the picture. Too close is
 // worse than too far: the middle 40% of a photo gives 68% accuracy, the whole photo 84%, and a view
 // 1.3 times wider 83% (validation photos, medai PR 81).
-export const CIRCLE = 0.58;
+export const RING = 0.58;
 
 const HINTS = {
   bright: "Too bright. Move out of direct light.",
   blurry: "Blurry. Hold still, or move back a little.",
-  far: "Too far away. Move closer, until the spot fills the circle.",
-  near: "Too close. Move back, so that skin shows all round the spot.",
-  skin: "Point the camera at the skin, with the spot in the circle.",
+  far: "Too far away. Move closer, until the spot fills the small ring.",
+  near: "Too close. Move back, until the spot fits the small ring.",
+  skin: "Point the camera at the skin, with the spot in the small ring.",
 };
 
 /** No model to look at frames: only light and focus count. */
@@ -31,15 +31,25 @@ export function frameHint(rgba, width, height, { seen = NO_VIEW, light = null } 
   const dark = issues.includes("dark");
   if (issues.includes("bright")) return { ok: false, text: HINTS.bright };
   if (issues.includes("blurry")) return { ok: false, text: dark ? `Too dark to see it sharply. ${lamp}` : HINTS.blurry }; // darkness blurs
-  if (!seen) return { ok: false, text: "Checking the distance. Keep the spot in the circle." };
+  if (!seen) return { ok: false, text: "Checking the distance. Keep the spot in the small ring." };
   if (seen.distance) return seen.distance === "far" ? { ok: true, advice: true, text: HINTS.far } : { ok: false, text: HINTS[seen.distance] };
   if (dark) return { ok: true, advice: true, text: `It looks dark. ${lamp}` };
   if (!seen.skin) return { ok: true, advice: true, text: HINTS.skin };
-  return { ok: true, text: seen.none ? "Light and focus look fine. Fit the spot inside the circle." : "Good. Hold still and take the photo." };
+  return { ok: true, text: seen.none ? "Light and focus look fine. Fit the spot in the small ring." : "Good. Hold still and take the photo." };
 }
 
-/** The centred square of a width x height picture. */
-export const centreSquare = (width, height) => {
-  const side = Math.min(width, height);
-  return { side, x: (width - side) / 2, y: (height - side) / 2 };
-};
+const KEPT = 0.58; // of the camera's shorter side: phones can't focus from so near that a small spot fills more
+const ENOUGH = 448; // pixels a kept photo needs, twice what the model sees
+const ON_SCREEN = 0.86; // of the view's width, so that a little of what is round the circle still shows
+
+/**
+ * The photo is what the circle on the screen holds, cut to the square round it. From a width x height camera picture:
+ * side, x, y: the part that is kept. zoom: how much the view magnifies the picture's centred square.
+ * circle: the circle's width as a share of the view.
+ */
+export function framing(width, height) {
+  const whole = Math.min(width, height);
+  const side = Math.min(whole, Math.max(Math.round(whole * KEPT), ENOUGH));
+  const shown = Math.min(whole, side / ON_SCREEN);
+  return { side, x: Math.round((width - side) / 2), y: Math.round((height - side) / 2), zoom: whole / shown, circle: side / shown };
+}

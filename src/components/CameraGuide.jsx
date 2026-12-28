@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { CIRCLE, NO_VIEW, centreSquare, frameHint } from "../lib/framing.js";
+import { NO_VIEW, RING, frameHint, framing } from "../lib/framing.js";
 import { aimOnDevice } from "../lib/onDevice.js";
 
 export const cameraAvailable = () => Boolean(navigator.mediaDevices?.getUserMedia);
@@ -12,7 +12,7 @@ const REST = 400; // ms between two looks by the model, so the phone stays cool
 const PATIENCE = 8000; // ms of trying before the photo may be taken anyway
 
 /**
- * Full-screen camera with a circle to fit the spot in and hints about light, focus and distance.
+ * Full-screen camera with hints about light, focus and distance. The circle is the photo, the small ring in it is for the spot.
  * previous: an earlier photo of the same spot, shown faintly so the new one can be lined up.
  * onCameraApp: opens the phone's own camera app instead, offered until the picture is there.
  * live: the model is on this device and may look at frames too, for the distance.
@@ -37,6 +37,8 @@ export default function CameraGuide({ previous, onPhoto, onClose, onCameraApp, l
     lamp.current = light;
   }, [light]);
   const [waited, setWaited] = useState(false);
+  const [size, setSize] = useState([1440, 1440]); // of the camera's picture; it swaps when the phone is turned
+  const { zoom, circle } = framing(...size);
 
   useEffect(() => {
     let alive = true;
@@ -69,7 +71,8 @@ export default function CameraGuide({ previous, onPhoto, onClose, onCameraApp, l
       if (!alive || stream.current?.getVideoTracks()[0]?.readyState === "ended") return;
       if (v?.videoWidth > 64) {
         setState("live"); // there is a picture to take
-        const { side, x, y } = centreSquare(v.videoWidth, v.videoHeight);
+        setSize((s) => (s[0] === v.videoWidth && s[1] === v.videoHeight ? s : [v.videoWidth, v.videoHeight]));
+        const { side, x, y } = framing(v.videoWidth, v.videoHeight);
         ctx.drawImage(v, x, y, side, side, 0, 0, LOOK, LOOK);
         const frame = ctx.getImageData(0, 0, LOOK, LOOK).data;
         const next = frameHint(frame, LOOK, LOOK, { seen: model.current ? seen : NO_VIEW, light: lamp.current === false ? "off" : null });
@@ -120,7 +123,7 @@ export default function CameraGuide({ previous, onPhoto, onClose, onCameraApp, l
 
   function take() {
     const v = video.current;
-    const { side, x, y } = centreSquare(v.videoWidth, v.videoHeight);
+    const { side, x, y } = framing(v.videoWidth, v.videoHeight);
     const canvas = document.createElement("canvas");
     canvas.width = side;
     canvas.height = side;
@@ -147,17 +150,21 @@ export default function CameraGuide({ previous, onPhoto, onClose, onCameraApp, l
         ) : (
           <>
             <p aria-live="polite" className={`min-h-6 text-center font-medium ${hint && (!hint.ok || hint.advice) ? "text-prompt" : "text-ink"}`}>
-              {state === "starting" ? "Starting the camera…" : (hint?.text ?? "Put the spot inside the circle, with skin all round it.")}
+              {state === "starting" ? "Starting the camera…" : (hint?.text ?? "Put the spot in the small ring.")}
             </p>
-            <div className="relative aspect-square w-full max-w-[min(100%,62dvh)] overflow-hidden rounded-2xl bg-surface">
-              <video ref={video} playsInline muted className="absolute inset-0 size-full object-cover" />
-              {ghost && previous && <img src={previous} alt="" className="absolute inset-0 size-full object-cover opacity-35" />}
+            <div className="relative aspect-square w-full max-w-[min(100%,62dvh,100dvh-13rem)] shrink-0 overflow-hidden rounded-2xl bg-surface">
+              <video ref={video} playsInline muted className="absolute inset-0 size-full object-cover" style={{ transform: `scale(${zoom})` }} />
               <span
                 aria-hidden="true"
-                className={`absolute left-1/2 top-1/2 aspect-square -translate-x-1/2 -translate-y-1/2 rounded-full border-2 shadow-[0_0_0_100vmax_rgb(5_7_10/0.45)] ${hint?.ok && !hint.advice ? "border-accent" : "border-white/80"}`}
-                style={{ width: `${CIRCLE * 100}%` }}
-              />
+                data-photo
+                className={`absolute left-1/2 top-1/2 aspect-square -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-full shadow-[0_0_0_100vmax_rgb(5_7_10/0.7)] outline-2 ${hint?.ok && !hint.advice ? "outline-accent" : "outline-white/80"}`}
+                style={{ width: `${circle * 100}%` }}
+              >
+                {ghost && previous && <img src={previous} alt="" className="absolute inset-0 size-full object-cover opacity-35" />}
+                <span className="absolute left-1/2 top-1/2 aspect-square -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-dashed border-white/80" style={{ width: `${RING * 100}%` }} />
+              </span>
             </div>
+            <p className="text-center text-sm text-muted">Spot in the small ring. The photo is cut to the big circle.</p>
           </>
         )}
         <div className="flex w-full max-w-md flex-wrap items-center justify-center gap-3">
