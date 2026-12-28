@@ -118,7 +118,7 @@ GitHub runs all of this on every push (`.github/workflows/site.yml`).
 After changing the model or anything in `src/lib/engine/`, repeat the browser comparison: make a
 folder with `tools/parity/reference.py`, start the dev server with `PARITY_DIR` set to it, open
 `/tools/parity/index.html`, and save the JSON it shows as `tools/parity/result.json`. Then refresh the
-figures with `python src/data/build_evaluation.py ../medai` (needs medai PRs 72 and 75 merged).
+figures with `python src/data/build_evaluation.py ../medai` (needs medai PRs 72 and 75 merged, and its branch `non-spots-table` fetched).
 
 ## Using a model server instead
 
