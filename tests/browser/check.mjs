@@ -79,7 +79,7 @@ async function main(root, site) {
         const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.95));const d=new DataTransfer();d.items.add(new File([b],'far.jpg',{type:'image/jpeg'}));
         const f=document.querySelector('input[type=file]:not([capture])');f.files=d.files;f.dispatchEvent(new Event('change',{bubbles:true}));
         for(let n=0;n<100;n++){const go=[...document.querySelectorAll('button')].find(b=>b.innerText.includes('Check this photo')&&b.offsetParent&&!b.disabled);if(go){go.click();break}await z(100)}
-        for(let n=0;n<450&&!location.pathname.includes('/result/');n++)await z(100);await z(800);return document.querySelector('main').innerText.replace(/\\s+/g,' ').slice(0,420)`);
+        for(let n=0;n<450&&!(location.pathname.includes('/result/')&&!/Checking your photo|Getting the model/.test(document.querySelector('main')?.innerText??'Checking your photo'));n++)await z(100);await z(800);return document.querySelector('main').innerText.replace(/\\s+/g,' ').slice(0,420)`);
     }
     check("a melanoma from too far away is not called harmless", /No answer|Melanoma|cancer/i.test(told.melanoma) && !/Ordinary mole|harmless growth/i.test(told.melanoma.slice(0, 120)), told.melanoma.slice(60, 260));
     check("an ordinary mole still gets its answer", /mole/i.test(told.mole) && !/No answer/i.test(told.mole), told.mole.slice(60, 160));
