@@ -15,7 +15,7 @@ import { CONDITIONS, DISCLAIMER, TRIAGE } from "../data/conditions.js";
 import { FAILED } from "../lib/engine/selfCheck.js";
 import { EMERGENCY, GROUPS } from "../data/groups.js";
 import { predictOnDevice } from "../lib/onDevice.js";
-import { NO_ROOM, deleteScan, originalOf, trackSpot, updateScan, useStore } from "../lib/store.js";
+import { NOT_DELETED, NO_ROOM, deleteScan, originalOf, trackSpot, updateScan, useStore } from "../lib/store.js";
 import { UNNAMED } from "../lib/places.js";
 import { barFor, careLevel, doubted, isGroupAnswer, middleDisagrees, riskOverridesType, spotCare, statusOf, titleOf, topRisk, versionOf, warningSigns } from "../lib/triage.js";
 
@@ -116,7 +116,7 @@ function headline(result) {
   return { over: "Looks most like", title: condition?.name ?? titleOf(result), clinical: condition?.clinical, text: condition?.plain };
 }
 
-function Hero({ result }) {
+function Hero({ result, level }) {
   const h = headline(result);
   const photo = result.photoUrl ?? result.cropUrl ?? result.imageUrl;
   return (
@@ -127,6 +127,7 @@ function Hero({ result }) {
           <p className="text-sm font-medium text-muted">{h.over}</p>
           <h1 className="mt-0.5 text-2xl font-bold tracking-tight sm:text-4xl">{h.title}</h1>
           {h.clinical && <p className="text-sm text-muted">Doctors call it {lower(h.clinical)}</p>}
+          {!NO_SCORES.includes(statusOf(result)) && <p className={`mt-2 text-lg font-semibold ${TONE[level]}`}>{TRIAGE[level].label}</p>}
           <p className="mt-2 max-w-xl text-base text-muted">{h.text}</p>
         </div>
       </div>
@@ -261,6 +262,7 @@ export default function Result() {
   const result = scans.find((s) => s.id === id);
   const [confirming, setConfirming] = useState(false);
   const [showAll, setShowAll] = useState(false);
+  const [stuck, setStuck] = useState(false);
 
   if (!ready) return <Layout />;
   if (!result) {
@@ -323,7 +325,7 @@ export default function Result() {
         )}
 
         <div className={big ? "" : "mx-auto max-w-4xl"}>
-          {group ? <GroupGuidance group={result.kind.top} confidence={result.kind.confidence} /> : big ? <BigHero result={result} level={level} /> : <Hero result={result} />}
+          {group ? <GroupGuidance group={result.kind.top} confidence={result.kind.confidence} /> : big ? <BigHero result={result} level={level} /> : <Hero result={result} level={level} />}
         </div>
 
         <div className="mx-auto mt-4 flex max-w-4xl flex-col gap-4">
@@ -424,8 +426,12 @@ export default function Result() {
               <button
                 type="button"
                 onClick={async () => {
-                  await deleteScan(result.id);
-                  navigate(spot ? `/spot/${spot.id}` : "/dashboard", { replace: true });
+                  try {
+                    await deleteScan(result.id);
+                    navigate(spot ? `/spot/${spot.id}` : "/dashboard", { replace: true });
+                  } catch {
+                    setStuck(true);
+                  }
                 }}
                 className="min-h-11 rounded-lg bg-urgent-wash px-4 text-sm font-semibold text-urgent"
               >
@@ -436,6 +442,7 @@ export default function Result() {
           ) : (
             <button type="button" onClick={() => setConfirming(true)} className="min-h-11 px-3 text-sm text-muted hover:text-ink">Delete this scan</button>
           )}
+          {stuck && <p role="alert" className="w-full text-sm text-urgent">{NOT_DELETED}</p>}
         </div>
         <p className="mx-auto mt-4 max-w-4xl text-xs text-muted">{DISCLAIMER}</p>
       </div>

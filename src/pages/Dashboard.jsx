@@ -6,7 +6,7 @@ import ScanCard from "../components/ScanCard.jsx";
 import TriageBadge from "../components/TriageBadge.jsx";
 import { backupText, canLock, isLocked, lock, readBackup, unlock } from "../lib/backup.js";
 import download from "../lib/download.js";
-import { NO_ROOM, addRows, deleteEverything, setKeep, useStore } from "../lib/store.js";
+import { NOT_DELETED, NO_ROOM, addRows, deleteEverything, setKeep, useStore } from "../lib/store.js";
 import { placesOf } from "../lib/places.js";
 import { isoDay } from "../lib/reminder.js";
 import { spotCare } from "../lib/triage.js";
@@ -113,6 +113,16 @@ export default function Dashboard() {
       await setKeep(next);
     } catch {
       setProblem("This browser wouldn't allow it. Private windows usually block saving.");
+    }
+  }
+
+  async function removeAll() {
+    setProblem(null);
+    try {
+      await deleteEverything();
+      setConfirming(false);
+    } catch {
+      setProblem(NOT_DELETED);
     }
   }
 
@@ -253,7 +263,7 @@ export default function Dashboard() {
           (confirming ? (
             <div className="mt-3 flex flex-wrap items-center gap-3 text-sm">
               <span>Delete every scan and spot? This can't be undone.</span>
-              <button type="button" onClick={async () => { await deleteEverything(); setConfirming(false); }} className="min-h-11 rounded-lg bg-urgent-wash px-4 font-semibold text-urgent">
+              <button type="button" onClick={removeAll} className="min-h-11 rounded-lg bg-urgent-wash px-4 font-semibold text-urgent">
                 Delete everything
               </button>
               <button type="button" onClick={() => setConfirming(false)} className="min-h-11 rounded-lg border border-line px-4 font-medium">Cancel</button>

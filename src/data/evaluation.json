@@ -38,9 +38,9 @@
       ]
     ],
     "threshold": 0.64,
-    "answered": 0.8408408408408409,
-    "accuracyAnswered": 0.8642857142857143,
-    "malignantCaughtOrReferred": 0.9570552147239264,
+    "answered": 0.7927927927927928,
+    "accuracyAnswered": 0.8636363636363636,
+    "malignantCaughtOrReferred": 0.9631901840490797,
     "reliability": [
       {
         "lo": 0.4,
@@ -87,7 +87,7 @@
     ]
   },
   "harmlessBar": {
-    "bar": 0.8,
+    "bar": 0.95,
     "validation": {
       "nPhotos": 308,
       "nCancers": 136,
@@ -98,9 +98,9 @@
         "sent": 10
       },
       "after": {
-        "cancers": 3,
+        "cancers": 1,
         "preCancers": 0,
-        "sent": 20
+        "sent": 39
       }
     },
     "test": {
@@ -113,9 +113,9 @@
         "sent": 16
       },
       "after": {
-        "cancers": 1,
-        "preCancers": 1,
-        "sent": 20
+        "cancers": 0,
+        "preCancers": 0,
+        "sent": 34
       }
     }
   },
@@ -142,22 +142,28 @@
     "saidSo": 14
   },
   "otherClinics": {
-    "commit": "99159a4",
-    "n": 4115,
+    "commit": "72a2b6e",
+    "n": 1029,
     "cancers": {
-      "n": 2900,
-      "harmless": 172,
-      "unsure": 902
+      "n": 725,
+      "harmless": 16,
+      "unsure": 278
     },
     "melanomas": {
-      "n": 360,
-      "harmless": 111,
-      "unsure": 119
+      "n": 90,
+      "harmless": 14,
+      "unsure": 47
     },
     "benign": {
-      "n": 1117,
-      "harmless": 513,
-      "unsure": 334
+      "n": 279,
+      "harmless": 98,
+      "unsure": 120
+    },
+    "chosenOn": {
+      "n": 4115,
+      "melanomas": 360,
+      "before": 111,
+      "after": 55
     }
   },
   "biopsied": {

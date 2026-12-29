@@ -34,10 +34,11 @@ export const warningSigns = (symptoms) =>
 
 /**
  * A wrong "harmless" costs far more than a wrong "see a doctor", so that one answer needs a higher
- * score than the others. Chosen on the phone model's validation photos (medai,
- * *__harmless_bar.json). The clinic model has no such table, so it keeps its own threshold.
+ * score than the others. Raised from 0.8 to 0.95 because of photos from other clinics: at 0.8 the phone
+ * model called 111 of 360 melanomas harmless, at 0.95 55 (medai, *__bar_095_heldout.json). The price is
+ * in *__harmless_bar.json: more harmless spots are sent to a doctor. The clinic model has no such table, so it keeps its own threshold.
  */
-export const HARMLESS_BAR = 0.8;
+export const HARMLESS_BAR = 0.95;
 
 /** Exactly what gave a result: the model file and the copy of the site. Older results don't say. */
 export const versionOf = (r) => [r.modelVersion && `Model version ${r.modelVersion}`, r.site && `site version ${r.site}`].filter(Boolean).join(", ");
@@ -60,7 +61,7 @@ const weaklyHarmless = (r) => Boolean(r.triage) && barFor(r) > (r.threshold ?? 0
  * The whole photo looks harmless, but its middle, seen as if from nearer, does not. From too far away the
  * model can overlook cancers: with a photo shrunk to half into plain skin, 22 of 136 were called harmless,
  * 6 with this rule; as taken, 3 and 0 or 1 (one borderline photo flips when the cut moves by a pixel). It also turns down 9 of 53 rightly harmless answers. How much is lost
- * depends on how distance is imitated (validation photos, tools/distance/result.json).
+ * depends on how distance is imitated (validation photos, tools/distance/result.json, counted when harmless needed 0.8).
  */
 export const middleDisagrees = (r) => r.middleRisk >= 0.5 && topRisk(r) === "benign" && RISK_OF_TYPE[r.predicted] === "benign";
 
@@ -116,10 +117,12 @@ export function careLevel(result) {
   return warningSigns(result.symptoms).length ? worse(level, "prompt") : level;
 }
 
+const reported = (s) => warningSigns(s.symptoms).length > 0;
+
 // A weak "harmless" is settled by a better photo, but not what else was wrong with that earlier one.
+// Nor is what the person reported: bleeding is about the spot, however poor the photo was.
 const stillCounts = (s) =>
-  statusOf(s) === "answer" ||
-  (s.status === "answer" && (doubted(s) || warningSigns(s.symptoms).length > 0 || ["prompt", "urgent"].includes(s.firstLevel)));
+  statusOf(s) === "answer" || reported(s) || (s.status === "answer" && (doubted(s) || ["prompt", "urgent"].includes(s.firstLevel)));
 
 /**
  * Advice for a spot photographed more than once (scans newest first). A milder answer to a newer
@@ -128,7 +131,7 @@ const stillCounts = (s) =>
  * @returns {{ level: "routine" | "prompt" | "urgent", from: object } | null} from: the scan that decided
  */
 export function spotCare(scans) {
-  const usable = scans.filter((s) => statusOf(s) !== "blank");
+  const usable = scans.filter((s) => statusOf(s) !== "blank" || reported(s));
   if (!usable.length) return null;
   return usable.slice(1).filter(stillCounts).reduce(
     (best, s) => (worse(best.level, careLevel(s)) === best.level ? best : { level: careLevel(s), from: s }),

@@ -59,7 +59,10 @@ export default function About() {
             The dots above show its best guess for every photo, before these limits.
           </p>
           <p className="mt-3 max-w-2xl text-muted">
-            The stricter rule has a price. On {bar.validation.nPhotos} photos kept for choosing it, cancers called harmless fell from {bar.validation.before.cancers} to{" "}
+            Before it says harmless about a phone photo, it also looks at the middle of the photo again, as if from nearer. If that looks like a cancer or pre-cancer, it says it isn't sure.
+          </p>
+          <p className="mt-3 max-w-2xl text-muted">
+            The stricter rule has a price. On {bar.validation.nPhotos} photos kept for setting such limits, cancers called harmless fell from {bar.validation.before.cancers} to{" "}
             {bar.validation.after.cancers} of {bar.validation.nCancers}, and harmless spots sent to a doctor rose from {bar.validation.before.sent} to {bar.validation.after.sent} of{" "}
             {bar.validation.nHarmless}. On the test photos those went from {bar.test.before.cancers} to {bar.test.after.cancers} of {bar.test.nCancers}, and from{" "}
             {bar.test.before.sent} to {bar.test.after.sent} of {bar.test.nHarmless}.
@@ -76,8 +79,12 @@ export default function About() {
 
         <Section title="It can miss a melanoma">
           <p className="mb-3 max-w-2xl">
-            On {o.n.toLocaleString()} close-up photos from other clinics, with the rules above, it called {o.melanomas.harmless} of {o.melanomas.n} melanomas harmless and wasn't sure about{" "}
+            On {o.n.toLocaleString()} close-up photos from other clinics, with all three rules above, it called {o.melanomas.harmless} of {o.melanomas.n} melanomas harmless and wasn't sure about{" "}
             {o.melanomas.unsure}. Of all {o.cancers.n.toLocaleString()} cancers it called {o.cancers.harmless} harmless. Nearly all those spots had looked suspicious enough for a biopsy, so they are harder than everyday ones.
+          </p>
+          <p className="mb-3 max-w-2xl text-muted">
+            Those photos were kept aside for one final check. The {pct(bar.bar)} needed to say harmless was chosen on {o.chosenOn.n.toLocaleString()} others from the same collection: with 80% it called{" "}
+            {o.chosenOn.before} of {o.chosenOn.melanomas} melanomas harmless there, now {o.chosenOn.after}.
           </p>
           <p className="max-w-2xl text-muted">
             On photos from its own source it flagged {kind("basal_cell_carcinoma")} basal cell carcinomas, {kind("squamous_cell_carcinoma")} squamous cell carcinomas and {kind("melanoma")} melanomas.

@@ -101,7 +101,8 @@ test("the bar for harmless is the one that was measured", () => {
 
 test("only a weak harmless answer is withheld", () => { // the rows of medai's test_harmless_bar.py
   const said = (scores) => statusOf(result(scores));
-  assert.equal(said({ nv: 0.9, mel: 0.1 }), "answer");
+  assert.equal(said({ nv: 0.96, mel: 0.04 }), "answer");
+  assert.equal(said({ nv: 0.94, mel: 0.06 }), "unsure");
   assert.equal(said({ nv: 0.7, mel: 0.3 }), "unsure");
   assert.equal(said({ bkl: 0.1, akiec: 0.2, mel: 0.7 }), "answer"); // cancer at the same score is still said
   assert.equal(said({ nv: 0.5, mel: 0.5 }), "unsure");
@@ -141,4 +142,18 @@ test("the stricter rule never lowers the advice, for one photo or for a spot", (
           const spot = (x) => ORDER.indexOf(spotCare([clear, x]).level);
           assert.ok(spot(r) >= spot({ ...r, source: "dermatoscope" }), `spot ${a} ${b} ${p}`);
         }
+});
+
+test("a reported warning sign outlasts a milder newer photo, whatever became of the earlier one", () => {
+  const clear = result({ nv: 0.99, mel: 0.01 });
+  const weak = result({ nv: 0.6, mel: 0.4 });
+  const bleeds = { symptoms: { bleed: true } };
+  for (const earlier of [clear, weak, { ...weak, status: undefined, lowConfidence: true }, { ...clear, status: "blank" }, { ...clear, status: "unfamiliar" }]) {
+    const care = spotCare([clear, { ...earlier, ...bleeds }]);
+    assert.equal(care.level, "prompt", earlier.status);
+    assert.equal(care.from.symptoms.bleed, true);
+  }
+  assert.equal(spotCare([clear, weak]).level, "routine"); // a better photo still settles one it couldn't judge
+  assert.equal(spotCare([clear, { ...weak, symptoms: { itch: true } }]).level, "routine");
+  assert.equal(spotCare([{ ...clear, status: "blank" }]), null);
 });
