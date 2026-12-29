@@ -69,6 +69,16 @@ async function main(root, site) {
     check("a wrong setting is noticed and put right", again === "ok", again);
     check("no errors during the scans", !page.problems.length, page.problems.join("; "));
 
+    // With any caution the result opens small, and its advice must still be on the first screen of a small phone.
+    await page.send("Emulation.setDeviceMetricsOverride", { width: 375, height: 667, deviceScaleFactor: 2, mobile: true });
+    for (const [name, change] of [["blurry", "{quality:{issues:['blurry']}}"], ["wrong setting", "{looksLike:'clinic',rechecked:false}"], ["not sure", "{triage:{benign:.5,indeterminate:0,malignant:.5},status:'unsure'}"]]) {
+      await page.run(`const s=JSON.parse(sessionStorage.getItem('spotscope.session'));const r=s.scans.at(-1);sessionStorage.setItem('spotscope.session',JSON.stringify({...s,scans:[...s.scans.filter(x=>x.id!=='probe'),{...r,...${change},id:'probe'}]}));return 1`);
+      await page.visit(`${root}result/probe`);
+      const at = await page.until("const p=[...document.querySelectorAll('.result-hero p')].find(p=>/^(See a skin doctor urgently|Book a skin doctor)/.test(p.innerText));if(!p)return;scrollTo(0,0);return Math.round(p.getBoundingClientRect().bottom)");
+      check(`the advice shows without scrolling, ${name} photo`, at > 0 && at <= 667, `${at || "nowhere"} px down`);
+    }
+    await page.send("Emulation.setDeviceMetricsOverride", { width: 1200, height: 800, deviceScaleFactor: 1, mobile: false });
+
     // A photo from too far away, chosen from the gallery, so past the camera's advice.
     const told = {};
     for (const name of ["melanoma", "mole"]) {
@@ -117,6 +127,19 @@ async function main(root, site) {
       const offline = await page.run(SCAN);
       check("a new scan, server off", Boolean(offline.text?.includes("Melanoma")), offline.alert);
     }
+
+    // A delete that the browser refuses must say so, and must not make the scan look gone.
+    await page.visit(`${root}dashboard`);
+    const refused = await page.run(`const click=(t)=>[...document.querySelectorAll('button')].find(b=>b.innerText.trim()===t).click();
+      document.querySelector('input[type=checkbox]').click();await z(600);
+      const clear=IDBObjectStore.prototype.clear;IDBObjectStore.prototype.clear=()=>{throw new Error('refused')};
+      const cards=()=>document.querySelectorAll('a[href*="/result/"]').length,before=cards();
+      click('Delete everything');await z(200);click('Delete everything');await z(500);
+      const out={before,after:cards(),said:document.querySelector('[role=alert]')?.innerText??''};
+      IDBObjectStore.prototype.clear=clear;click('Delete everything');await z(600);out.end=cards();
+      document.querySelector('input[type=checkbox]').click();await z(300);return out`);
+    check("a refused delete says so and hides nothing", refused.before > 0 && refused.after === refused.before && /couldn't be deleted/.test(refused.said), JSON.stringify(refused));
+    check("and the next try deletes", refused.end === 0);
   } finally {
     thief.stop();
     await page.close();
@@ -247,11 +270,28 @@ async function wrongDevice() {
   }
 }
 
+/** The published site without its model files, as a failed release would leave it. */
+async function noModel() {
+  const files = path.join(os.tmpdir(), `spotscope-no-model-${process.pid}`);
+  fs.cpSync("dist", files, { recursive: true, filter: (from) => !from.endsWith(".onnx") });
+  const site = await serve(files, BASE);
+  const page = await open();
+  try {
+    await page.visit(`${site.origin}${BASE}detect`);
+    const got = await page.run(SCAN);
+    check("without its model the site says so and makes nothing up", Boolean(got.alert) && !/Simulat/i.test(await page.run("return document.body.innerText")), got.alert ?? got.path);
+  } finally {
+    await page.close();
+    await site.stop();
+    fs.rmSync(files, { recursive: true, force: true });
+  }
+}
+
 if (live) await Promise.all([main(live), phones(live).then(() => camera(live))]);
 else {
   if (!fs.existsSync("dist/version.json") || !fs.existsSync("dist/404.html")) throw new Error("Build it first, the way it is published: npm run build:pages");
   const [first, second] = [await serve("dist", BASE), await serve("dist", BASE)];
-  await Promise.all([main(first.origin + BASE, first), phones(second.origin + BASE).then(() => camera(second.origin + BASE)).then(wrongDevice)]);
+  await Promise.all([main(first.origin + BASE, first), phones(second.origin + BASE).then(() => camera(second.origin + BASE)).then(wrongDevice).then(noModel)]);
   await second.stop();
 }
 console.log(failed.length ? `\n${failed.length} failed` : "\nAll good");

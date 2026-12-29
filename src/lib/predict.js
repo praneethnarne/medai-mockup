@@ -2,7 +2,7 @@
 //
 //   server      a SpotScope model server the visitor connected (Gradio app in praneethnarne/medai)
 //   device      the same trained model running in this browser (lib/onDevice.js); nothing uploaded
-//   simulation  made-up results, only when this copy of the site has no model files
+//   simulation  made-up results, only when this copy of the site has no model files; never on the published site
 //
 // Every screen says which one produced the result.
 
@@ -56,7 +56,7 @@ export function setServerUrl(url) {
 
 export async function getMode() {
   if (getServerUrl()) return "server";
-  return (await onDeviceAvailable()) ? "device" : "simulation";
+  return LOCKED || (await onDeviceAvailable()) ? "device" : "simulation";
 }
 
 let cached = { url: null, client: null };

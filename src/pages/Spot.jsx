@@ -7,7 +7,7 @@ import ScanCard from "../components/ScanCard.jsx";
 import Section from "../components/Section.jsx";
 import TriageBadge from "../components/TriageBadge.jsx";
 import { REGIONS } from "../data/bodyRegions.js";
-import { deleteSpot, placeSpot, renameSpot, useStore } from "../lib/store.js";
+import { NOT_DELETED, deleteSpot, placeSpot, renameSpot, useStore } from "../lib/store.js";
 import download from "../lib/download.js";
 import { monthAfter, reminderFile } from "../lib/reminder.js";
 import { spotCare } from "../lib/triage.js";
@@ -22,6 +22,7 @@ export default function Spot() {
   const spot = spots.find((s) => s.id === id);
   const mine = scans.filter((s) => s.spotId === id && photoOf(s)); // newest first
   const [firstId, setFirst] = useState(null);
+  const [stuck, setStuck] = useState(false);
   const [secondId, setSecond] = useState(null);
 
   const [place, setPlace] = useState(null); // { region, point } while choosing where it is
@@ -165,13 +166,18 @@ export default function Spot() {
         <button
           type="button"
           onClick={async () => {
-            await deleteSpot(spot.id);
-            navigate("/dashboard", { replace: true });
+            try {
+              await deleteSpot(spot.id);
+              navigate("/dashboard", { replace: true });
+            } catch {
+              setStuck(true);
+            }
           }}
           className="min-h-11 self-start text-sm text-muted underline hover:text-ink"
         >
           Stop tracking (keeps the photos in your scans)
         </button>
+        {stuck && <p role="alert" className="text-sm text-urgent">{NOT_DELETED}</p>}
       </div>
     </Layout>
   );

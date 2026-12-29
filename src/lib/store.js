@@ -84,6 +84,7 @@ function writeSession() {
   }
 }
 
+export const NOT_DELETED = "That couldn't be deleted. It is still on this device. Close other tabs with this site, reload and try again.";
 export const NO_ROOM = "There is no room left to save. Reloading or closing this tab loses the newest scans, unless you delete some older ones first.";
 
 const wantsKeep = () => {
@@ -205,29 +206,33 @@ let original = null;
 export const keepOriginal = (id, file) => (original = { id, file });
 export const originalOf = (id) => (original?.id === id ? original.file : null);
 
+// Deleting: the stored copy goes first. If that fails it throws, and the page still shows what is still there.
 export async function deleteScan(id) {
   await ready;
+  const { keep } = state;
+  if (keep) await tx("readwrite", (t) => t.objectStore("scans").delete(id));
   if (originalOf(id)) original = null;
   emit({ scans: state.scans.filter((s) => s.id !== id) });
-  if (!state.keep) return writeSession();
-  await tx("readwrite", (t) => t.objectStore("scans").delete(id));
-  tellTabs();
+  if (keep) tellTabs();
+  else writeSession();
 }
 
 /** Stops following the spot. Its scans stay in the history. */
 export async function deleteSpot(id) {
   await ready;
+  const { keep } = state;
   const freed = state.scans.filter((s) => s.spotId === id).map((s) => ({ ...s, spotId: null }));
+  if (keep)
+    await tx("readwrite", (t) => {
+      t.objectStore("spots").delete(id);
+      freed.forEach((s) => t.objectStore("scans").put(s));
+    });
   emit({
     spots: state.spots.filter((s) => s.id !== id),
     scans: state.scans.map((s) => (s.spotId === id ? { ...s, spotId: null } : s)),
   });
-  if (!state.keep) return writeSession();
-  await tx("readwrite", (t) => {
-    t.objectStore("spots").delete(id);
-    freed.forEach((s) => t.objectStore("scans").put(s));
-  });
-  tellTabs();
+  if (keep) tellTabs();
+  else writeSession();
 }
 
 /** Adds rows from a saved copy. All of them or, if there is no room, none. */
@@ -272,10 +277,11 @@ export async function setKeep(keep) {
 
 export async function deleteEverything() {
   await ready;
+  if (state.keep) await clearDb();
+  else await clearDb().catch(() => {}); // nothing was kept there, and private windows may refuse to look
   original = null;
   clearServerCopies();
   emit({ ...EMPTY, saveFailed: false });
   sessionStorage.removeItem(SESSION);
-  await clearDb();
   tellTabs();
 }

@@ -116,10 +116,12 @@ export function careLevel(result) {
   return warningSigns(result.symptoms).length ? worse(level, "prompt") : level;
 }
 
+const reported = (s) => warningSigns(s.symptoms).length > 0;
+
 // A weak "harmless" is settled by a better photo, but not what else was wrong with that earlier one.
+// Nor is what the person reported: bleeding is about the spot, however poor the photo was.
 const stillCounts = (s) =>
-  statusOf(s) === "answer" ||
-  (s.status === "answer" && (doubted(s) || warningSigns(s.symptoms).length > 0 || ["prompt", "urgent"].includes(s.firstLevel)));
+  statusOf(s) === "answer" || reported(s) || (s.status === "answer" && (doubted(s) || ["prompt", "urgent"].includes(s.firstLevel)));
 
 /**
  * Advice for a spot photographed more than once (scans newest first). A milder answer to a newer
@@ -128,7 +130,7 @@ const stillCounts = (s) =>
  * @returns {{ level: "routine" | "prompt" | "urgent", from: object } | null} from: the scan that decided
  */
 export function spotCare(scans) {
-  const usable = scans.filter((s) => statusOf(s) !== "blank");
+  const usable = scans.filter((s) => statusOf(s) !== "blank" || reported(s));
   if (!usable.length) return null;
   return usable.slice(1).filter(stillCounts).reduce(
     (best, s) => (worse(best.level, careLevel(s)) === best.level ? best : { level: careLevel(s), from: s }),

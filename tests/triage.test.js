@@ -142,3 +142,17 @@ test("the stricter rule never lowers the advice, for one photo or for a spot", (
           assert.ok(spot(r) >= spot({ ...r, source: "dermatoscope" }), `spot ${a} ${b} ${p}`);
         }
 });
+
+test("a reported warning sign outlasts a milder newer photo, whatever became of the earlier one", () => {
+  const clear = result({ nv: 0.99, mel: 0.01 });
+  const weak = result({ nv: 0.6, mel: 0.4 });
+  const bleeds = { symptoms: { bleed: true } };
+  for (const earlier of [clear, weak, { ...weak, status: undefined, lowConfidence: true }, { ...clear, status: "blank" }, { ...clear, status: "unfamiliar" }]) {
+    const care = spotCare([clear, { ...earlier, ...bleeds }]);
+    assert.equal(care.level, "prompt", earlier.status);
+    assert.equal(care.from.symptoms.bleed, true);
+  }
+  assert.equal(spotCare([clear, weak]).level, "routine"); // a better photo still settles one it couldn't judge
+  assert.equal(spotCare([clear, { ...weak, symptoms: { itch: true } }]).level, "routine");
+  assert.equal(spotCare([{ ...clear, status: "blank" }]), null);
+});
