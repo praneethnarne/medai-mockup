@@ -18,9 +18,10 @@ how = load(f"{run}__pad_ufes_20_test__subgroups.json")["slices"]["diagnosis_meth
 h = load(f"{run}__harmless_bar.json")  # the site's rule: "harmless" needs a higher score than other answers
 now = h["test"][f"{h['bar']:.2f}"]
 # Photos from other clinics (MILK10k), under the site's whole rule. Pinned: the file is on a branch, not yet on medai's main.
-COMMIT = "99159a4"
-m = json.loads(subprocess.check_output(["git", "-C", sys.argv[1], "show", f"{COMMIT}:results/eval/{run}__second_look_bars.json"]))["milk10k_train"]
-m_now = m["bars"][str(h["bar"])]
+# The bar was chosen on the 4,115; the 1,029 were kept aside and scored once with it, so the site quotes those.
+COMMIT = "72a2b6e"
+m = json.loads(subprocess.check_output(["git", "-C", sys.argv[1], "show", f"{COMMIT}:results/eval/{run}__bar_095_heldout.json"]))
+aside, chosen = m["milk10k_heldout_1029"], m["milk10k_train_4115"]
 settings = {"clinic": load(f"{run}__wrong_setting.json"), "phone": load("ham_effb0_colab__wrong_setting.json")}
 folds = [load(f"pad_cv_effb0_f{k}__pad_cv_f{k}_test__triage.json") for k in range(5)]
 out = {
@@ -43,8 +44,10 @@ out = {
         for name, rows in (("validation", h["val"]), ("test", h["test"]))}},
     "cancerTypes": [{"type": k, "n": v["n"], "flagged": v["called"]["malignant"]} for k, v in kinds.items() if v["group"] == "malignant"],
     "melanomaFolds": {"n": sisters["n"], "calledHarmless": sisters["called"]["benign"], "saidSo": sisters["answered_harmless"]},
-    "otherClinics": {"commit": COMMIT, "n": m["n"], **{k: {"n": v["harmless_with_second_look"]["n"], "harmless": v["harmless_with_second_look"]["count"],
-                     "unsure": v["outcomes_with_second_look"]["unsure"]["count"]} for k, v in m_now.items()}},
+    "otherClinics": {"commit": COMMIT, "n": aside["n"],
+                     **{k: {"n": v["n"], "harmless": v["harmless"]["count"], "unsure": v["unsure"]["count"]} for k, v in aside[str(h["bar"])].items()},
+                     "chosenOn": {"n": chosen["n"], "melanomas": chosen["0.8"]["melanomas"]["n"],
+                                  "before": chosen["0.8"]["melanomas"]["harmless"]["count"], "after": chosen[str(h["bar"])]["melanomas"]["harmless"]["count"]}},
     # Which test answers came from a biopsy. The rest were diagnosed by experts from the photo.
     "biopsied": {"n": how["n"], "cancers": how["n_malignant"], "preCancers": how["class_support"]["indeterminate"],
                  "preCancersCalled": dict(zip(t["class_names"], how["confusion_matrix"][1]))},

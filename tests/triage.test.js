@@ -101,7 +101,8 @@ test("the bar for harmless is the one that was measured", () => {
 
 test("only a weak harmless answer is withheld", () => { // the rows of medai's test_harmless_bar.py
   const said = (scores) => statusOf(result(scores));
-  assert.equal(said({ nv: 0.9, mel: 0.1 }), "answer");
+  assert.equal(said({ nv: 0.96, mel: 0.04 }), "answer");
+  assert.equal(said({ nv: 0.94, mel: 0.06 }), "unsure");
   assert.equal(said({ nv: 0.7, mel: 0.3 }), "unsure");
   assert.equal(said({ bkl: 0.1, akiec: 0.2, mel: 0.7 }), "answer"); // cancer at the same score is still said
   assert.equal(said({ nv: 0.5, mel: 0.5 }), "unsure");

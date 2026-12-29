@@ -125,7 +125,7 @@ def fit(a):
         out[name] = {"weights": [float(f"{x:.5g}") for x in w], "bias": round(b - cut, 5)}
         found["flagged"][name] = {v: round(float((V[:, J(v)] @ w + b > cut).mean()), 3) for v in VIEWS}
     def told(t, guard):
-        ok = (t[:, 0].argmax(1) == 0) & (t[:, 0, 0] >= 0.8)
+        ok = (t[:, 0].argmax(1) == 0) & (t[:, 0, 0] >= 0.8)  # the site's rule when this was measured; it needs 0.95 now
         return ok & (t[:, 1, 1:].sum(1) < 0.5) if guard else ok
     found["told_harmless"] = {v: {k: {g: f"{int(told(T[:, J(v)], on)[y == c].sum())} of {int((y == c).sum())}" for g, c in (("cancers", 2), ("precancers", 1), ("harmless", 0))}
                                   for k, on in (("one look", False), ("with the middle", True))} for v in VIEWS}
