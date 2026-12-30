@@ -1,11 +1,13 @@
-# Every push and pull request: the unit tests, known security holes in packages, and the whole site in a real Chrome.
+# Every pull request, and main after a merge: the unit tests, known security holes in packages, and the whole site in a real Chrome.
 name: site
-on: [push, pull_request]
+on:
+  push:
+    branches: [main]
+  pull_request:
 permissions:
   contents: read
 jobs:
   check:
-    if: github.ref_name != 'gh-pages'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:

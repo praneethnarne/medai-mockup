@@ -75,7 +75,7 @@ Tested in Chrome and in Safari's engine on a Mac (`tools/safari/drive.swift`). N
 - **Talk mode** at `/present`: the project as slides, with the live model and the 3D views. Arrow keys, space or a clicker; F for full screen.
 - **Shows its own test results**, weak spots included, on `/about`.
 
-Scans are deleted when the tab closes unless "Keep my scans on this device" is on. They can be saved
+Scans stay in the tab only (reopening a closed tab can bring them back) unless "Keep my scans on this device" is on. They can be saved
 to a file and added on another device (`src/lib/backup.js`), encrypted if you give a password.
 
 ## Safety and privacy, enforced and tested

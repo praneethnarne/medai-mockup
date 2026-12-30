@@ -95,7 +95,7 @@ export default function Spot() {
 
       {!keep && (
         <p className="mt-5 rounded-xl border border-prompt/30 bg-prompt-wash px-4 py-3 text-sm">
-          <span className="font-semibold text-prompt">These photos are deleted when you close this tab.</span>{" "}
+          <span className="font-semibold text-prompt">These photos are kept only in this tab.</span>{" "}
           To follow this spot over time, turn on <Link to="/dashboard" className="underline">Keep my scans on this device</Link>.
         </p>
       )}

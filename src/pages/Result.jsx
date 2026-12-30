@@ -270,7 +270,7 @@ export default function Result() {
       <Layout>
         <h1 className="text-2xl font-bold tracking-tight">This result is gone</h1>
         <p className="mt-2 max-w-prose text-muted">
-          Results are deleted when you close the tab, unless you choose to keep them on this device from your history.
+          Results are kept only in this tab, unless you choose to keep them on this device from your history.
         </p>
         <Link to="/detect" className="mt-6 inline-flex min-h-11 items-center rounded-lg bg-accent px-5 text-sm font-semibold text-on-accent hover:bg-accent-dark">
           Check a spot

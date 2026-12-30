@@ -220,7 +220,7 @@ export default function Dashboard() {
             <span className="block text-sm text-muted">
               {keep
                 ? "They stay in this browser until you delete them. Anyone who uses this browser can see them."
-                : "Off: everything is deleted when you close this tab. Turn it on to follow a spot over weeks."}
+                : "Off: everything goes when you close this tab, but reopening the closed tab can bring it back. On a shared computer, use Delete everything first. Turn it on to follow a spot over weeks."}
             </span>
           </span>
         </label>

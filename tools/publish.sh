@@ -10,6 +10,8 @@ for m in pad_ft_effb0_phoneaug ham_effb0_colab; do
   [ -f "public/models/$m.onnx" ] || { echo "Missing public/models/$m.onnx: without it the site makes its results up. Run tools/get-models.sh."; exit 1; }
 done
 [ -z "$(git status --porcelain)" ] || { echo "Commit your changes first."; exit 1; }
+git fetch -q origin main
+[ "$(git rev-parse HEAD)" = "$(git rev-parse FETCH_HEAD)" ] || { echo "This is not the newest main on GitHub. Merge or pull first."; exit 1; }
 npm test
 npm run build:pages
 npm run check
