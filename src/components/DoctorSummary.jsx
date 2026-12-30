@@ -1,6 +1,6 @@
 import { REGIONS } from "../data/bodyRegions.js";
 import { DISCLAIMER, TRIAGE, clinicalName } from "../data/conditions.js";
-import { SYMPTOMS, barFor, careLevel, isGroupAnswer, statusOf, titleOf, versionOf } from "../lib/triage.js";
+import { SYMPTOMS, barFor, careLevel, isGroupAnswer, middleDisagrees, statusOf, titleOf, versionOf } from "../lib/triage.js";
 import evaluation from "../data/evaluation.json";
 
 const pct = (v) => `${Math.round(v * 100)}%`;
@@ -53,6 +53,7 @@ export default function DoctorSummary({ result, spot, earlier = [], warned = nul
           {TRIAGE[warned.level].label.toLowerCase()}. The app keeps to that advice.
         </p>
       )}
+      {statusOf(result) === "unsure" && middleDisagrees(result) && <p>The whole photo looked harmless to the model, but its middle, checked again as if from nearer, did not. So the app gave no answer.</p>}
       {(result.doubtSkin || result.shownAnyway) && <p>The app was not sure this photo shows skin, so its result is less reliable.</p>}
       {result.rechecked && careLevel(result) !== careLevel({ ...result, firstLevel: null }) && <p>Checked first with the other photo setting, it led to this advice. The second answer was milder, and the app keeps to the more careful one.</p>}
       {result.looksLike && result.rechecked && <p>The photo was checked as a phone photo and as a clinic skin magnifier photo, and fitted neither, so its result is less reliable.</p>}

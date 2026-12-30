@@ -8,8 +8,10 @@ const ROOT = new URL("./", self.location).pathname; // "/" or the folder the sit
 // cache, or an old home page could be kept with the new files and fail offline.
 const fresh = (f) => (f.startsWith(`${ROOT}assets/`) ? f : new Request(f, { cache: "reload" }));
 
+// No skipWaiting: a tab opened before an update still needs the old version's files, which the published
+// site no longer has. The new version takes over once those tabs are closed; online pages are the newest anyway.
 self.addEventListener("install", (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES.map(fresh))).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES.map(fresh))));
 });
 
 self.addEventListener("activate", (e) => {
